@@ -363,9 +363,12 @@ test('JRN-07 deal triggers move the triggering deal without re-triggering, and c
   const linked = await campaigns.linkAsset(campaign.id, { type: 'flow', id: flow.id, label: flow.name }, ADMIN);
   assert.equal(linked.assets.length, 2);
   assert.equal((await flows.getFlow(flow.id)).campaignId, campaign.id);
-  const launched = await campaigns.setCampaignStatus(campaign.id, 'launch', ADMIN);
+  const admin = { id: ADMIN, role: 'admin' as const };
+  await campaigns.transitionCampaign(campaign.id, 'submit', admin);
+  await campaigns.transitionCampaign(campaign.id, 'approve', admin);
+  const launched = await campaigns.transitionCampaign(campaign.id, 'launch', admin);
   assert.equal(launched.status, 'active');
-  await assert.rejects(campaigns.setCampaignStatus(campaign.id, 'launch', ADMIN), /cannot be launched/);
+  await assert.rejects(campaigns.transitionCampaign(campaign.id, 'launch', admin), /cannot be launched/);
   assert.equal((await listEvents({ campaignId: campaign.id, types: ['campaign.launched'] })).length, 1);
 
   await db.query(`UPDATE deals SET campaign_id = $1 WHERE id = $2`, [campaign.id, deal.id]);
@@ -381,7 +384,7 @@ test('JRN-08 the preview seed adds labelled campaigns, flows and runs, and searc
   const list = await campaigns.listCampaigns();
   const spring = list.find(item => item.name === 'Spring webinar series');
   assert.ok(spring && spring.status === 'active' && spring.budget === 2500);
-  assert.ok(list.some(item => item.name === 'Q4 renewals push' && item.status === 'planned'));
+  assert.ok(list.some(item => item.name === 'Q4 renewals push' && item.status === 'in_review'));
   const detail = await campaigns.getCampaign(spring.id);
   assert.match(detail.description, /Sample campaign/);
   assert.ok(detail.assets.some(asset => asset.type === 'link' && String(asset.meta.url).includes('utm_campaign=spring-webinar-series')));
