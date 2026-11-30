@@ -652,8 +652,44 @@ export type EnrolResult = { enrolled: number; skipped: { contactId: number; reas
 
 /* ── Campaign hub ─────────────────────────────────────────────────────────────────────────────────────────── */
 
-export const campaignStatuses = ['planned', 'active', 'paused', 'completed', 'archived'] as const;
+export const campaignStatuses = ['draft', 'in_review', 'approved', 'scheduled', 'active', 'paused', 'completed', 'failed', 'archived'] as const;
 export type CampaignStatus = (typeof campaignStatuses)[number];
+
+export const campaignStatusLabels: Record<CampaignStatus, string> = {
+  draft: 'Draft', in_review: 'In review', approved: 'Approved', scheduled: 'Scheduled', active: 'Active', paused: 'Paused',
+  completed: 'Completed', failed: 'Failed', archived: 'Archived',
+};
+
+/**
+ * JRN-30 lifecycle: the moves a person can make, the statuses each starts from and where it goes. The server validates
+ * every move against this table; `failed` is only set by the scheduled launch job.
+ */
+export const campaignTransitions = {
+  submit: { from: ['draft'], to: 'in_review', label: 'Request review' },
+  approve: { from: ['in_review'], to: 'approved', label: 'Approve' },
+  reject: { from: ['in_review'], to: 'draft', label: 'Reject' },
+  schedule: { from: ['approved', 'scheduled'], to: 'scheduled', label: 'Schedule launch' },
+  unschedule: { from: ['scheduled'], to: 'approved', label: 'Unschedule' },
+  launch: { from: ['approved', 'scheduled'], to: 'active', label: 'Launch now' },
+  pause: { from: ['active'], to: 'paused', label: 'Pause' },
+  resume: { from: ['paused'], to: 'active', label: 'Resume' },
+  complete: { from: ['active', 'paused'], to: 'completed', label: 'Mark completed' },
+  reopen: { from: ['in_review', 'approved', 'scheduled', 'failed'], to: 'draft', label: 'Back to draft' },
+  archive: { from: ['draft', 'approved', 'active', 'paused', 'completed', 'failed'], to: 'archived', label: 'Archive' },
+  restore: { from: ['archived'], to: 'draft', label: 'Restore' },
+} as const satisfies Record<string, { from: readonly CampaignStatus[]; to: CampaignStatus; label: string }>;
+export type CampaignAction = keyof typeof campaignTransitions;
+export const campaignActions = Object.keys(campaignTransitions) as CampaignAction[];
+
+export function canTransition(status: CampaignStatus, action: CampaignAction) {
+  return (campaignTransitions[action].from as readonly CampaignStatus[]).includes(status);
+}
+
+/** Statuses where approval holds: editing an asset here sends the campaign back to draft. */
+export const approvalLockedStatuses: CampaignStatus[] = ['in_review', 'approved', 'scheduled'];
+
+export const campaignChannels = ['Email', 'Landing pages', 'Social', 'Paid search', 'Paid social', 'Events', 'Partners', 'Direct mail', 'SMS'];
+export const ledgerCategories = ['Paid media', 'Content', 'Design', 'Events', 'Tools and software', 'Agency', 'Print', 'Other'];
 
 export const campaignAssetTypes = ['design', 'newsletter', 'journey_email', 'page', 'funnel', 'form', 'flow', 'journey', 'segment', 'list', 'link'] as const;
 export type CampaignAssetType = (typeof campaignAssetTypes)[number];
@@ -682,6 +718,13 @@ export type MarketingCampaign = {
   assetCount: number;
   createdAt: string;
   updatedAt: string;
+  /** When a scheduled campaign launches. */
+  launchAt: string | null;
+  /** Why the campaign last failed or went back to draft. */
+  statusReason: string;
+  approvedAt: string | null;
+  approvedByName: string | null;
+  channels: string[];
 };
 
 export type CampaignInput = {
@@ -696,11 +739,77 @@ export type CampaignInput = {
   utmCampaign?: string;
   utmSource?: string;
   utmMedium?: string;
+  channels?: string[];
 };
 
 export type LinkMeta = { destination: string; url: string; source: string; medium: string; content: string; term: string };
-export type CampaignAsset = { type: CampaignAssetType; id: string; label: string; addedAt: string; meta: Partial<LinkMeta> & Record<string, unknown> };
-export type CampaignDetail = MarketingCampaign & { assets: CampaignAsset[] };
+export type CampaignAsset = {
+  type: CampaignAssetType; id: string; label: string; addedAt: string; meta: Partial<LinkMeta> & Record<string, unknown>;
+  /** Planned date for the asset (shown on the campaign calendar). */
+  scheduledAt: string | null;
+};
+
+export type CampaignReview = {
+  id: string;
+  requestedBy: string | null;
+  requestedByName: string | null;
+  requestedAt: string;
+  note: string;
+  decision: 'approved' | 'rejected' | 'withdrawn' | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  comment: string;
+};
+
+export type CampaignDetail = MarketingCampaign & {
+  assets: CampaignAsset[];
+  reviews: CampaignReview[];
+  /** Linked assets edited after approval; launching sends the campaign back to draft while this is not empty. */
+  changedSinceApproval: string[];
+};
+
+export type CampaignActionInput = { note?: string; comment?: string; launchAt?: string };
+
+/* JRN-33 budget and expenditure ledger */
+export type LedgerKind = 'budget' | 'expense';
+export type LedgerEntry = {
+  id: string; kind: LedgerKind; date: string; category: string; amount: number; currency: string; note: string;
+  createdByName: string | null; createdAt: string;
+};
+export type LedgerEntryInput = { kind: LedgerKind; date: string; category: string; amount: number; currency?: string; note?: string };
+export type LedgerSummary = {
+  currency: string;
+  budget: number | null;
+  /** Sum of budget lines in the campaign currency. */
+  planned: number;
+  /** Actual expenditure in the campaign currency. */
+  spent: number;
+  remaining: number | null;
+  /** Expenditure recorded in other currencies (not converted). */
+  otherCurrencies: MoneyTotal[];
+  byCategory: { category: string; planned: number; spent: number }[];
+};
+export type CampaignLedger = { entries: LedgerEntry[]; summary: LedgerSummary };
+
+/* JRN-34 campaign calendar */
+export type CalendarItemKind = 'launch' | 'scheduled_launch' | 'asset' | 'end';
+export type CampaignCalendarItem = {
+  id: string; kind: CalendarItemKind; at: string; campaignId: string; campaignName: string; status: CampaignStatus; label: string;
+};
+export type CampaignCalendar = { items: CampaignCalendarItem[]; newsletterCampaigns: Record<string, { id: string; name: string }> };
+
+/* JRN-35 reusable campaign kits */
+export type CampaignKitAsset = { type: CampaignAssetType; id: string; label: string };
+export type CampaignKit = {
+  id: string; name: string; description: string; objective: string; channels: string[]; utmSource: string; utmMedium: string;
+  currency: string; budget: number | null; budgetLines: { category: string; amount: number }[]; assets: CampaignKitAsset[];
+  sourceCampaignId: string | null; createdByName: string | null; createdAt: string;
+};
+export type KitCampaignResult = {
+  campaign: CampaignDetail;
+  copied: { type: CampaignAssetType; from: string; id: string; label: string }[];
+  skipped: { type: CampaignAssetType; label: string; reason: string }[];
+};
 
 export type MoneyTotal = { currency: string; amount: number };
 export type CampaignPerformance = {
@@ -712,8 +821,12 @@ export type CampaignPerformance = {
   flows: { enrolled: number; completed: number; failed: number };
   costPerLead: number | null;
   roi: number | null;
+  /** Actual expenditure from the ledger in the campaign currency, and ROI and cost per lead against it. */
+  spent: number;
+  actualRoi: number | null;
+  actualCostPerLead: number | null;
   /** Why cost per lead or ROI is not shown. */
-  notes: { costPerLead?: string; roi?: string };
+  notes: { costPerLead?: string; roi?: string; actualRoi?: string };
 };
 
 export const objectiveChoices = ['Generate leads', 'Drive sales', 'Grow awareness', 'Launch a product', 'Event attendance', 'Retain customers', 'Re-engage contacts'];

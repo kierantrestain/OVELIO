@@ -60,7 +60,7 @@ export async function seedJourneys(sql: Sql): Promise<void> {
   const spring = await campaign(['Spring webinar series', 'Generate leads', 'Sample campaign for the developer preview: three live webinars with a nurture workflow and tracked links.',
     'active', MAYA, dateOnly(-18), dateOnly(24), 2500, 'spring-webinar-series', 'newsletter', 'email', at(-18)]);
   const renewals = await campaign(['Q4 renewals push', 'Retain customers', 'Sample campaign for the developer preview: renewal reminders and account reviews before year end.',
-    'planned', ADMIN, dateOnly(6), dateOnly(52), 4000, 'q4-renewals-push', 'email', 'crm', null]);
+    'in_review', ADMIN, dateOnly(6), dateOnly(52), 4000, 'q4-renewals-push', 'email', 'crm', null]);
   await campaign(['Autumn product launch', 'Launch a product', 'Sample campaign for the developer preview (completed).',
     'completed', MAYA, dateOnly(-75), dateOnly(-40), 1500, 'autumn-product-launch', 'linkedin', 'social', at(-75)]);
 
@@ -157,6 +157,29 @@ export async function seedJourneys(sql: Sql): Promise<void> {
       [at(offset), spring, JSON.stringify({ campaign: 'spring-webinar-series', source: 'linkedin', medium: 'social' })]);
   }
   await sql.query(`INSERT INTO events (type, occurred_at, campaign_id, entity_type, entity_id, source, properties) VALUES ('campaign.launched', $1, $2::uuid, 'campaign', $2::text, 'preview-sample', '{"name": "Spring webinar series", "sample": true}')`, [at(-18), spring]);
+
+  // Campaign operations (JRN-30..35): a review request waiting for a decision, budget lines and sample expenses,
+  // planned asset dates for the calendar, and a reusable kit saved from the spring campaign.
+  await sql.query(`INSERT INTO campaign_reviews (campaign_id, requested_by, requested_at, note) VALUES ($1, $2, $3, 'Sample review request: renewal emails and pricing link are ready.')`, [renewals, MAYA, at(-1)]);
+  await sql.query(`UPDATE marketing_campaigns SET channels = $2 WHERE id = $1`, [spring, ['Email', 'Social', 'Landing pages']]);
+  await sql.query(`UPDATE marketing_campaigns SET channels = $2 WHERE id = $1`, [renewals, ['Email']]);
+  for (const [kind, offset, category, amount, note] of [
+    ['budget', -20, 'Paid media', 1500, 'Sample budget line'], ['budget', -20, 'Content', 1000, 'Sample budget line'],
+    ['expense', -17, 'Paid media', 640, 'Sample expense: LinkedIn sponsored posts'], ['expense', -12, 'Content', 450, 'Sample expense: webinar slide design'],
+    ['expense', -5, 'Paid media', 410, 'Sample expense: newsletter sponsorship'],
+  ] as const) {
+    await sql.query(`INSERT INTO campaign_ledger (campaign_id, kind, entry_date, category, amount, currency, note, created_by) VALUES ($1, $2, $3, $4, $5, 'GBP', $6, $7)`,
+      [spring, kind, dateOnly(offset), category, amount, note, MAYA]);
+  }
+  await sql.query(`UPDATE campaign_assets SET scheduled_at = $3 WHERE campaign_id = $1 AND asset_type = 'newsletter' AND asset_id = $2`, [spring, '3', at(4)]);
+  await sql.query(`UPDATE campaign_assets SET scheduled_at = $3 WHERE campaign_id = $1 AND asset_type = 'newsletter' AND asset_id = $2`, [renewals, '2', at(9)]);
+  await sql.query(
+    `INSERT INTO campaign_kits (name, description, objective, channels, utm_source, utm_medium, currency, budget, budget_lines, assets, source_campaign_id, created_by)
+     VALUES ('Webinar series kit (sample)', 'Sample kit for the developer preview: objective, channels, budget lines and assets of the spring webinar series.',
+       'Generate leads', $1, 'newsletter', 'email', 'GBP', 2500, $2, $3, $4, $5)`,
+    [['Email', 'Social', 'Landing pages'], JSON.stringify([{ category: 'Content', amount: 1000 }, { category: 'Paid media', amount: 1500 }]),
+      JSON.stringify(assets.filter(([campaignId, type]) => campaignId === spring && ['design', 'form', 'segment'].includes(type)).map(([, type, id, label]) => ({ type, id, label }))), spring, MAYA],
+  );
   const won = stages.find(stage => stage.outcome === 'won');
   const open = stages.find(stage => stage.name === 'Qualified') ?? stages[0];
   if (pipeline && won && open) {
