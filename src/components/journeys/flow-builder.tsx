@@ -13,6 +13,7 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
 import { MoreMenu } from '@astryxdesign/core/MoreMenu';
+import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
@@ -22,7 +23,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type {
   DryRunResult, Enrolment, EnrolResult, FlowDetail, FlowGraph, FlowHandle, FlowNode, FlowNodeType, FlowTrigger, FlowVersion,
-  NodeStats, ReentryRule,
+  NodeStats, ReentryRule, ReplayResult,
 } from '@/contracts/journeys';
 import type { ExperimentResult } from '@/contracts/experiments';
 import { experimentMetricLabels, experimentRules } from '@/contracts/experiments';
@@ -101,6 +102,7 @@ function useBuilderLookups(): BuilderLookups {
     pipelines: useLookup<PipelineOption>(['/sales/pipelines', '/journeys/lookups/pipelines']),
     team: useLookup<TeamMember>(['/platform/users']),
     campaigns: useLookup<NamedOption>(['/journeys/campaigns']),
+    flows: useLookup<NamedOption>(['/journeys/flows']),
   };
 }
 
@@ -130,7 +132,7 @@ function Builder({ initial }: { initial: FlowDetail }) {
   const readOnly = detail.status === 'archived';
 
   const graph = useMemo(() => fromRf(nodes, edges), [nodes, edges]);
-  const issues = useMemo(() => validateFlow(graph, triggers), [graph, triggers]);
+  const issues = useMemo(() => validateFlow(graph, triggers, { flowId: initial.id }), [graph, triggers, initial.id]);
   const errors = issues.filter(issue => issue.level === 'error');
   const issueCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -154,7 +156,7 @@ function Builder({ initial }: { initial: FlowDetail }) {
 
   const refreshCounts = useCallback(() => {
     void api<FlowDetail>(`/journeys/flows/${initial.id}`).then(next => setDetail(current => ({
-      ...current, counts: next.counts, nodeStats: next.nodeStats, lastRunAt: next.lastRunAt, versions: next.versions,
+      ...current, counts: next.counts, nodeStats: next.nodeStats, lastRunAt: next.lastRunAt, versions: next.versions, goals: next.goals, schedules: next.schedules,
     })), () => {});
   }, [initial.id]);
 
@@ -270,7 +272,7 @@ function Builder({ initial }: { initial: FlowDetail }) {
       <TabList value={tab} onChange={next => { setTab(next); refreshCounts(); }} hasDivider aria-label="Workflow view">
         <Tab value="canvas" label="Canvas" />
         <Tab value="enrolments" label={`Enrolments (${number(detail.counts.enrolled)})`} />
-        {graph.nodes.some(node => node.type === 'split') ? <Tab value="results" label="Results" /> : null}
+        {graph.nodes.some(node => node.type === 'split' || node.type === 'goal') ? <Tab value="results" label="Results" /> : null}
         <Tab value="versions" label={`Versions (${detail.versions.length})`} />
         <Tab value="settings" label="Settings" />
       </TabList>
@@ -322,7 +324,7 @@ function Builder({ initial }: { initial: FlowDetail }) {
           {selected && selected.data.type === 'start'
             ? <TriggerPanel triggers={triggers} reentry={reentry} lookups={lookups} readOnly={readOnly} onTriggers={setTriggers} onReentry={setReentry} />
             : selected
-              ? <NodeConfig key={selected.id} node={{ id: selected.id, type: selected.data.type, position: selected.position, config: selected.data.config }} lookups={lookups} readOnly={readOnly}
+              ? <NodeConfig key={selected.id} node={{ id: selected.id, type: selected.data.type, position: selected.position, config: selected.data.config }} flowId={detail.id} lookups={lookups} readOnly={readOnly}
                 onChange={config => updateConfig(selected.id, config)}
                 onDelete={() => { void flowApi.deleteElements({ nodes: [{ id: selected.id }] }); setSelectedId(null); }} />
               : <div className="ov-stack-sm">
@@ -342,8 +344,11 @@ function Builder({ initial }: { initial: FlowDetail }) {
         </aside>
       </div> : null}
 
-      {tab === 'enrolments' ? <FlowEnrolments flowId={detail.id} /> : null}
-      {tab === 'results' ? <FlowExperiments flowId={detail.id} /> : null}
+      {tab === 'enrolments' ? <FlowEnrolments flowId={detail.id} failed={detail.counts.failed} onReplayed={refreshCounts} /> : null}
+      {tab === 'results' ? <div className="ov-stack">
+        {graph.nodes.some(node => node.type === 'goal') || detail.goals.length ? <FlowGoals detail={detail} /> : null}
+        {graph.nodes.some(node => node.type === 'split') ? <FlowExperiments flowId={detail.id} /> : null}
+      </div> : null}
       {tab === 'versions' ? <FlowVersions detail={detail} onRolledBack={setDetail} onRestored={next => {
         setDetail(next);
         setNodes(toRfNodes(next.graph));
@@ -381,9 +386,13 @@ export function EnrolmentTable({ items, onOpen, showFlow }: { items: Enrolment[]
   ]} />;
 }
 
-function FlowEnrolments({ flowId }: { flowId: string }) {
+function FlowEnrolments({ flowId, failed, onReplayed }: { flowId: string; failed: number; onReplayed: () => void }) {
   const [status, setStatus] = useState<string | null>(null);
   const [open, setOpen] = useState<string>();
+  const [replaying, setReplaying] = useState(false);
+  const [version, setVersion] = useState<'original' | 'latest'>('original');
+  const [outcome, setOutcome] = useState<ReplayResult>();
+  const action = useAction();
   const list = useResource<{ items: Enrolment[] }>(`/journeys/enrolments?flowId=${flowId}${status ? `&status=${status}` : ''}`);
   const running = list.data?.items.some(item => item.status === 'active' || item.status === 'waiting');
   useEffect(() => {
@@ -392,12 +401,47 @@ function FlowEnrolments({ flowId }: { flowId: string }) {
     return () => clearInterval(timer);
   }, [running, list.refresh]);
   return <Panel title="Enrolments" description="Everyone who entered this workflow, where they are now, and every step they took."
-    action={<div className="ov-journeys-filter"><Selector label="Status" isLabelHidden value={status ?? 'all'} options={[{ value: 'all', label: 'All statuses' }, ...enrolmentStatuses.map(item => ({ value: item, label: item[0].toUpperCase() + item.slice(1) }))]}
-      onChange={value => setStatus(!value || value === 'all' ? null : value)} /></div>}>
+    action={<div className="ov-actions">
+      {failed ? <Button size="sm" label={`Replay ${number(failed)} failed run${failed === 1 ? '' : 's'}`} onClick={() => { setOutcome(undefined); setReplaying(true); }} /> : null}
+      <div className="ov-journeys-filter"><Selector label="Status" isLabelHidden value={status ?? 'all'} options={[{ value: 'all', label: 'All statuses' }, ...enrolmentStatuses.map(item => ({ value: item, label: item[0].toUpperCase() + item.slice(1) }))]}
+        onChange={value => setStatus(!value || value === 'all' ? null : value)} /></div>
+    </div>}>
+    {outcome ? <Banner status={outcome.skipped.length ? 'warning' : 'success'} title={`${number(outcome.replayed)} run${outcome.replayed === 1 ? '' : 's'} replayed from the failed step`}
+      description={outcome.skipped.length ? `${outcome.skipped.length} could not be replayed: ${outcome.skipped[0].reason}` : 'Follow them below; each replay is in its run log and the audit log.'} /> : null}
     {!list.data ? <AsyncState loading={list.loading} error={list.error} retry={list.refresh} />
       : list.data.items.length ? <EnrolmentTable items={list.data.items} onOpen={setOpen} />
         : <Empty title={status ? 'No enrolments with this status' : 'No one has entered yet'} description="Publish the workflow and let a trigger fire, or enrol a contact from Test run." />}
-    {open ? <EnrolmentDrawer id={open} onClose={() => setOpen(undefined)} onChanged={list.refresh} /> : null}
+    {open ? <EnrolmentDrawer id={open} onClose={() => setOpen(undefined)} onChanged={() => { list.refresh(); onReplayed(); }} /> : null}
+    {replaying ? <Modal title="Replay failed runs" onClose={() => setReplaying(false)}>
+      <div className="ov-stack-sm">
+        <Text>Each failed run starts again from the step that failed. Steps before it are not repeated.</Text>
+        <SegmentedControl label="Replay on" size="sm" value={version} onChange={value => setVersion(value === 'latest' ? 'latest' : 'original')}>
+          <SegmentedControlItem value="original" label="The version each run entered" />
+          <SegmentedControlItem value="latest" label="The live version (after a fix)" />
+        </SegmentedControl>
+        <Text type="supporting" color="secondary">The live version is used only for runs whose failed step still exists in it; the others are listed as not replayed.</Text>
+        {action.error ? <Banner status="error" title={action.error} /> : null}
+        <FormActions>
+          <Button label="Cancel" variant="ghost" onClick={() => setReplaying(false)} />
+          <Button label="Replay failed runs" variant="primary" isLoading={action.busy} onClick={() => void action.run(async () => {
+            setOutcome(await api<ReplayResult>(`/journeys/flows/${flowId}/replay-failed`, 'POST', { version }));
+            setReplaying(false);
+            list.refresh();
+            onReplayed();
+          })} />
+        </FormActions>
+      </div>
+    </Modal> : null}
+  </Panel>;
+}
+
+function FlowGoals({ detail }: { detail: FlowDetail }) {
+  return <Panel title="Goals" description="Contacts who meet a goal skip the remaining steps before it. Each run counts once per goal.">
+    {detail.goals.length ? <Table data={detail.goals} idKey="nodeId" columns={[
+      { key: 'name', header: 'Goal' },
+      { key: 'conversions', header: 'Conversions', renderCell: item => number(item.conversions) },
+      { key: 'rate', header: 'Of everyone enrolled', renderCell: item => item.rate == null ? '—' : `${(item.rate * 100).toFixed(1)}%` },
+    ]} /> : <Empty title="No goals yet" description="Add a Goal step and publish the workflow to count conversions." />}
   </Panel>;
 }
 
@@ -448,11 +492,14 @@ function FlowSettings({ detail, lookups, readOnly, onSaved }: { detail: FlowDeta
   const [description, setDescription] = useState(detail.description);
   const [campaignId, setCampaignId] = useState(detail.campaignId);
   const [ownerId, setOwnerId] = useState(detail.ownerId);
+  const [cap, setCap] = useState<number | null>(detail.dailyEnrolmentCap);
+  const [capAction, setCapAction] = useState(detail.capAction);
   const action = useAction();
-  return <Panel title="Settings" description="Emails, deals and events from this workflow are attributed to its campaign.">
+  return <div className="ov-stack">
+    <Panel title="Settings" description="Emails, deals and events from this workflow are attributed to its campaign.">
     <form className="ov-stack-sm" onSubmit={event => {
       event.preventDefault();
-      void action.run(async () => onSaved(await api<FlowDetail>(`/journeys/flows/${detail.id}`, 'PATCH', { name, description, campaignId, ownerId })), 'Settings saved.');
+      void action.run(async () => onSaved(await api<FlowDetail>(`/journeys/flows/${detail.id}`, 'PATCH', { name, description, campaignId, ownerId, dailyEnrolmentCap: cap || null, capAction })), 'Settings saved.');
     }}>
       <fieldset disabled={readOnly} className="ov-stack-sm" style={{ border: 0, padding: 0, margin: 0 }}>
         <TextInput label="Name" isRequired value={name} onChange={setName} />
@@ -465,11 +512,28 @@ function FlowSettings({ detail, lookups, readOnly, onSaved }: { detail: FlowDeta
             options={[{ value: 'none', label: 'No owner' }, ...lookups.team.items.map(item => ({ value: item.id, label: item.name }))]}
             onChange={value => setOwnerId(!value || value === 'none' ? null : value)} />
         </div>
+        <div className="ov-form-grid">
+          <NumberInput label="Most new enrolments per day" isOptional min={1} max={1000000} isIntegerOnly value={cap} onChange={setCap}
+            description="Counted per UTC day. Leave empty for no limit." />
+          <Selector label="When the limit is reached" value={capAction} isDisabled={!cap}
+            options={[{ value: 'wait', label: 'Start them on the next free day' }, { value: 'skip', label: 'Do not enrol them (logged)' }]}
+            onChange={value => setCapAction(value === 'skip' ? 'skip' : 'wait')} />
+        </div>
       </fieldset>
       {action.error ? <Banner status="error" title={action.error} /> : null}
       <FormActions><Button type="submit" variant="primary" label="Save settings" isDisabled={readOnly || !name.trim()} isLoading={action.busy} /></FormActions>
     </form>
-  </Panel>;
+    </Panel>
+    {detail.schedules.length ? <Panel title="Scheduled runs" description="Runs of the live version’s schedule triggers. Each run enrols matching contacts once.">
+      <ul className="ov-rows">{detail.schedules.map(item => <li key={item.triggerId}>
+        <span className="ov-cell">{item.description}
+          <Text type="supporting" color="secondary">{item.lastRun
+            ? `Last run ${date(item.lastRun.startedAt)}: ${number(item.lastRun.matched)} matched, ${number(item.lastRun.enrolled)} enrolled${item.lastRun.note ? `. ${item.lastRun.note}` : ''}${item.lastRun.finishedAt ? '' : ' (still running)'}`
+            : 'Not run yet.'}</Text></span>
+        <Text type="supporting" color="secondary">{item.nextRunAt ? `Next ${date(item.nextRunAt)}` : detail.status === 'published' ? 'Check the schedule settings' : 'Publish or resume to schedule'}</Text>
+      </li>)}</ul>
+    </Panel> : null}
+  </div>;
 }
 
 type ContactHit = { id: number; name: string; email: string; tags: string[]; points: number };
