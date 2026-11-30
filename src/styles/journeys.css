@@ -63,6 +63,12 @@
 .ov-journeys-node[data-group="Sales"], .ov-journeys-palette-item[data-group="Sales"] { --ov-node-accent: #7c3aed; }
 .ov-journeys-node[data-group="Integrations"], .ov-journeys-palette-item[data-group="Integrations"] { --ov-node-accent: #475569; }
 .ov-journeys-node[data-group="End"], .ov-journeys-palette-item[data-group="End"] { --ov-node-accent: #c0362c; }
+.ov-journeys-node[data-group="Goals"], .ov-journeys-palette-item[data-group="Goals"] { --ov-node-accent: #15803d; }
+/* Nested condition groups (JRN-17): each level is inset and outlined so AND/OR scopes read at a glance. */
+.ov-journeys-group { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--color-border); border-left: 3px solid #b26a00; border-radius: 10px; background: var(--color-background-surface); min-width: 0; }
+.ov-journeys-group[data-depth="2"] { border-left-color: #2457d6; }
+.ov-journeys-group[data-depth="3"] { border-left-color: #7c3aed; }
+.ov-journeys-rule { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px dashed var(--color-border); min-width: 0; }
 
 /* Issues, logs and lists */
 .ov-journeys-issues { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -105,10 +111,18 @@
 .ov-journeys-chip { display: block; width: 100%; padding: 2px 6px; font: inherit; font-size: 11px; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0; border-radius: 4px; cursor: pointer; color: var(--color-text-primary); background: var(--color-accent-muted); text-decoration: none; }
 .ov-journeys-chip[data-kind="newsletter"] { background: light-dark(#dcfce7, #14532d); }
 .ov-journeys-chip[data-status="planned"] { background: light-dark(#eef2f7, #2a3140); }
+.ov-journeys-chip[data-kind="scheduled_launch"] { background: light-dark(#e0e7ff, #312e81); }
+.ov-journeys-chip[data-kind="asset"] { background: light-dark(#fef3c7, #713f12); }
+.ov-journeys-chip[data-kind="end"] { background: light-dark(#eef2f7, #2a3140); }
+.ov-journeys-cal-list { display: none; }
+.ov-journeys-over { color: var(--color-text-error, #b91c1c); font-weight: 600; }
 .ov-journeys-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--color-text-secondary); }
 .ov-journeys-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; background: var(--color-accent-muted); }
 .ov-journeys-legend span[data-kind="planned"]::before { background: light-dark(#eef2f7, #2a3140); }
 .ov-journeys-legend span[data-kind="newsletter"]::before { background: light-dark(#dcfce7, #14532d); }
+.ov-journeys-legend span[data-kind="scheduled_launch"]::before { background: light-dark(#e0e7ff, #312e81); }
+.ov-journeys-legend span[data-kind="asset"]::before { background: light-dark(#fef3c7, #713f12); }
+.ov-journeys-legend span[data-kind="end"]::before { background: light-dark(#eef2f7, #2a3140); }
 .ov-journeys-asset-group { display: grid; gap: 4px; }
 .ov-journeys-link-url { font-family: var(--font-family-code, ui-monospace, monospace); font-size: 12px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
 .ov-journeys-timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
@@ -130,4 +144,9 @@
   .ov-journeys-day { min-height: 64px; padding: 3px; }
   .ov-journeys-chip { font-size: 10px; padding: 1px 3px; }
   .ov-journeys-calendar-dow { padding: 4px; font-size: 11px; }
+}
+/* Phones: the month grid is too narrow to read, so the calendar shows the month's dates as a list (JRN-34). */
+@media (max-width: 600px) {
+  .ov-journeys-calendar { display: none; }
+  .ov-journeys-cal-list { display: block; }
 }

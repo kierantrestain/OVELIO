@@ -98,6 +98,8 @@ export type InvoiceSummary = {
   total: number; amountPaid: number; amountRefunded: number; balance: number; issuedAt: string; dueDate: string | null; paidAt: string | null;
   contactId: number | null; contactName: string; contactEmail: string; companyName: string; dealId: string | null; quoteId: string | null;
   quoteNumber: string | null; publicUrl: string | null; paymentUrl: string;
+  /** When the daily job marked it overdue, how many reminders were emailed and the last reminder's outcome (REV-14). */
+  overdueAt: string | null; remindersSent: number; reminderStatus: string;
 };
 
 export type Payment = {
@@ -106,6 +108,52 @@ export type Payment = {
 };
 
 export type Invoice = InvoiceSummary & { lines: Line[]; subtotal: number; taxTotal: number; payments: Payment[] };
+
+/* ── Reconciliation (REV-10..12) ──────────────────────────────────────── */
+
+export type StatementSource = 'stripe' | 'bank_csv';
+export type StatementStatus = 'unmatched' | 'matched' | 'ignored';
+export type StatementLine = {
+  id: string; source: StatementSource; kind: string; occurredAt: string; description: string; reference: string; providerRef: string;
+  /** Signed: money in is positive. */
+  amount: number; fee: number; net: number; currency: string; status: StatementStatus;
+  /** provider_id, reference, amount, payout, fee or manual. */
+  matchMethod: string; paymentId: string | null; invoiceId: string | null; invoiceNumber: string | null; counterpartId: string | null;
+  note: string; matchedAt: string | null; matchedBy: string | null;
+  suggestion: { invoiceId: string; invoiceNumber: string; reason: string } | null;
+};
+export type StatementImport = { id: string; source: StatementSource; label: string; rows: number; inserted: number; duplicates: number; matched: number; createdAt: string };
+export type ImportResult = StatementImport & { issues: { row: number; message: string }[]; more: boolean };
+export type Reconciliation = {
+  items: StatementLine[];
+  counts: Record<StatementStatus, number>;
+  unmatchedTotals: { currency: string; amount: number }[];
+  imports: StatementImport[];
+  stripe: { configured: boolean; mode: 'test' | 'live' | null };
+};
+export type MatchCandidates = {
+  invoices: (InvoiceSummary & { reason: string })[];
+  payments: (Payment & { reason: string })[];
+};
+
+/* ── Aged receivables (REV-13) ────────────────────────────────────────── */
+
+export const agingBuckets = ['current', '1_30', '31_60', '61_90', '90_plus'] as const;
+export type AgingBucket = (typeof agingBuckets)[number];
+export const agingLabels: Record<AgingBucket, string> = { current: 'Current', '1_30': '1–30 days', '31_60': '31–60 days', '61_90': '61–90 days', '90_plus': '90+ days' };
+export function agingBucket(daysOverdue: number): AgingBucket {
+  if (daysOverdue <= 0) return 'current';
+  if (daysOverdue <= 30) return '1_30';
+  if (daysOverdue <= 60) return '31_60';
+  if (daysOverdue <= 90) return '61_90';
+  return '90_plus';
+}
+export type AgedInvoice = InvoiceSummary & { daysOverdue: number; bucket: AgingBucket };
+export type AgedReceivables = {
+  asOf: string;
+  currencies: ({ currency: string; total: number; count: number } & Record<AgingBucket, number>)[];
+  invoices: AgedInvoice[];
+};
 
 export type Subscription = {
   id: string; name: string; status: 'active' | 'cancelled'; interval: Exclude<Billing, 'one_time'>; currency: string; amount: number;
@@ -140,6 +188,8 @@ export type RevenueSettings = {
   quoteValidityDays: number;
   invoiceDueDays: number;
   onboardingTasks: string[];
+  /** Days after the due date on which an overdue reminder is emailed (REV-14). */
+  overdueReminderDays: number[];
 };
 
 export const defaultRevenueSettings: RevenueSettings = {
@@ -148,4 +198,5 @@ export const defaultRevenueSettings: RevenueSettings = {
   quoteValidityDays: 30,
   invoiceDueDays: 14,
   onboardingTasks: ['Kick-off call', 'Collect onboarding information', 'Set up the account'],
+  overdueReminderDays: [1, 7, 14],
 };

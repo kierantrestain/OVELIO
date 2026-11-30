@@ -12,10 +12,14 @@ import { catalogEndpoints } from './catalog';
 import { addDays, issueInvoice, loadInvoice, recordPayment, recordRefund, voidInvoice } from './invoices';
 import { accountingFields, accountingRows, revenueOverview } from './overview';
 import { createQuoteFromDeal, listQuotes, loadQuote, quotePatch, reviseQuote, sendQuote, updateQuote } from './quotes';
-import { invoiceSelect, isoDate, lineSchema, money, revenueSettings, saveRevenueSettings, settingsSchema, toInvoiceSummary, toSubscription, uuid } from './shared';
+import {
+  currency, invoiceSelect, isoDate, lineSchema, money, revenueSettings, saveRevenueSettings, settingsSchema, toInvoiceSummary, toSubscription, uuid,
+} from './shared';
 import type { InvoiceRow, SubscriptionRow } from './shared';
 import { refundStripePayment } from './stripe';
-import { priceLine, round2 } from '@/contracts/revenue';
+import { agingBuckets, priceLine, round2 } from '@/contracts/revenue';
+import { importBankCsv, ignoreLine, importStripeBalance, listReconciliation, matchCandidates, matchLine, unmatchLine } from './reconciliation';
+import { agedFields, agedReceivables, agedRows, ensureOverdueSweep } from './receivables';
 
 const id = (value: string) => uuid.parse(value);
 
@@ -40,6 +44,7 @@ async function listInvoices(query: URLSearchParams) {
 }
 
 const actor = (user: User) => ({ id: user.id, name: user.name, email: user.email });
+const asOf = (query: URLSearchParams) => query.get('asOf') ? isoDate.parse(query.get('asOf')) : new Date().toISOString().slice(0, 10);
 
 export const revenueEndpoints: Entry[] = [
   ...catalogEndpoints,
@@ -73,7 +78,10 @@ export const revenueEndpoints: Entry[] = [
     return new Response(null, { status: 204 });
   }, 'marketer'),
   /* Invoices */
-  route('GET', /^revenue\/invoices$/, async ({ query }) => listInvoices(query), 'marketer'),
+  route('GET', /^revenue\/invoices$/, async ({ query }) => {
+    await ensureOverdueSweep();
+    return listInvoices(query);
+  }, 'marketer'),
   route('GET', /^revenue\/invoices\/export$/, async ({ query }) => csvResponse(await accountingRows(range(query)), accountingFields, 'ovelio-invoices.csv'), 'marketer'),
   route('GET', /^revenue\/invoices\/([0-9a-f-]{36})$/, async ({ params }) => loadInvoice(id(params[0])), 'marketer'),
   route('POST', /^revenue\/invoices$/, async ({ request, user }) => {
@@ -139,6 +147,41 @@ export const revenueEndpoints: Entry[] = [
       currency: row.currency, actorId: user.id, source: 'revenue', properties: { name: row.name, reason: input.reason }, idempotencyKey: 'subscription.cancelled:' + row.id,
     });
     return toSubscription(row);
+  }, 'marketer'),
+  /* Reconciliation (REV-10..12) */
+  route('GET', /^revenue\/reconciliation$/, async ({ query }) => listReconciliation({
+    status: z.enum(['unmatched', 'matched', 'ignored']).optional().parse(query.get('status') || undefined),
+    source: z.enum(['stripe', 'bank_csv']).optional().parse(query.get('source') || undefined),
+  }), 'marketer'),
+  route('POST', /^revenue\/reconciliation\/stripe$/, async ({ request, user }) => {
+    const input = await readBody(request, z.object({ since: isoDate }));
+    return json(await importStripeBalance(input, actor(user)), 201);
+  }, 'marketer'),
+  route('POST', /^revenue\/reconciliation\/bank$/, async ({ request, user }) => {
+    const input = await readBody(request, z.object({
+      csv: z.string().min(1, 'Choose a CSV file.').max(3 * 1024 * 1024, 'The CSV is larger than 3 MB.'), currency,
+      dateFormat: z.enum(['dmy', 'mdy', 'ymd']).default('dmy'), label: z.string().trim().max(120).optional(),
+    }), 4 * 1024 * 1024);
+    return json(await importBankCsv(input, actor(user)), 201);
+  }, 'marketer'),
+  route('GET', /^revenue\/reconciliation\/lines\/([0-9a-f-]{36})\/candidates$/, async ({ params }) => matchCandidates(id(params[0])), 'marketer'),
+  route('POST', /^revenue\/reconciliation\/lines\/([0-9a-f-]{36})\/match$/, async ({ request, params, user }) => {
+    const input = await readBody(request, z.object({ paymentId: uuid.optional(), invoiceId: uuid.optional(), recordPayment: z.boolean().default(false) }));
+    return matchLine(id(params[0]), input, actor(user));
+  }, 'marketer'),
+  route('POST', /^revenue\/reconciliation\/lines\/([0-9a-f-]{36})\/unmatch$/, async ({ params, user }) => unmatchLine(id(params[0]), actor(user)), 'marketer'),
+  route('POST', /^revenue\/reconciliation\/lines\/([0-9a-f-]{36})\/ignore$/, async ({ request, params, user }) => {
+    const input = await readBody(request, z.object({ reason: z.string().trim().max(300).default('') }));
+    return ignoreLine(id(params[0]), input.reason, actor(user));
+  }, 'marketer'),
+  /* Aged receivables (REV-13) */
+  route('GET', /^revenue\/receivables$/, async ({ query }) => {
+    await ensureOverdueSweep();
+    return agedReceivables(asOf(query));
+  }, 'marketer'),
+  route('GET', /^revenue\/receivables\/export$/, async ({ query }) => {
+    const bucket = z.enum(agingBuckets).optional().parse(query.get('bucket') || undefined);
+    return csvResponse(agedRows(await agedReceivables(asOf(query)), bucket), agedFields, `ovelio-aged-receivables-${asOf(query)}${bucket ? `-${bucket}` : ''}.csv`);
   }, 'marketer'),
   /* Overview and settings */
   route('GET', /^revenue\/overview$/, async ({ query }) => revenueOverview(range(query)), 'analyst'),

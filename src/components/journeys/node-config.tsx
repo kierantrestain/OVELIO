@@ -12,10 +12,11 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { experimentMetricLabels, experimentMetrics } from '@/contracts/experiments';
-import type { ConditionCheck, FlowNode, FlowTrigger, FlowTriggerType, ReentryRule, TriggerFilters } from '@/contracts/journeys';
+import type { ConditionCheck, ConditionGroup, FlowNode, FlowTrigger, FlowTriggerType, ReentryRule, TriggerFilters } from '@/contracts/journeys';
 import {
-  clampPercent, conditionChecks, contactFieldChoices, describeTrigger, flowTriggerSpecs, needsCompare, nodeIssues, nodeSpec, operatorLabels,
-  tagsOf, triggerSpec,
+  clampPercent, conditionChecks, contactFieldChoices, describeTrigger, flowTriggerSpecs, isConditionGroup, maxConditionDepth, maxGroupRules,
+  needsCompare, nextScheduledRun, nodeIssues, nodeSpec, operatorLabels, scheduleIssues, tagsOf, triggerSpec, waitEventSpec, waitEventSpecs,
+  weekdayNames,
 } from '@/contracts/journeys';
 import type { DesignOption, Lookup, NamedOption, PipelineOption, TeamMember } from './shared';
 import { lookupHint, nodeIcons, useLookup } from './shared';
@@ -27,9 +28,11 @@ export type BuilderLookups = {
   pipelines: Lookup<PipelineOption>;
   team: Lookup<TeamMember>;
   campaigns: Lookup<NamedOption>;
+  flows: Lookup<NamedOption>;
 };
 
 const str = (value: unknown) => typeof value === 'string' ? value : value == null ? '' : String(value);
+const record = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const numberOr = (value: unknown, fallback: number | null = null) => {
   const n = Number(value);
   return value === '' || value == null || !Number.isFinite(n) ? fallback : n;
@@ -70,6 +73,102 @@ function UserPicker({ label, value, lookups, onChange, ownerLabel }: { label: st
     onChange={next => onChange(!next || next === 'owner' ? '' : next)} />;
 }
 
+/* ── Conditions: one rule, or nested AND/OR groups (JRN-17) ─────────────────────────────────────────── */
+
+type Rule = Record<string, unknown>;
+const defaultRule = (): Rule => ({ check: 'tag', operator: 'has', value: '', field: '' });
+const pickRule = (c: Rule): Rule => ({ check: c.check ?? 'tag', operator: c.operator ?? 'has', value: str(c.value), field: str(c.field) });
+
+function RuleFields({ rule, onChange, prefix = '' }: { rule: Rule; onChange: (rule: Rule) => void; prefix?: string }) {
+  const check = conditionChecks.find(item => item.value === rule.check) ?? conditionChecks[0];
+  const set = (patch: Rule) => onChange({ ...rule, ...patch });
+  return <>
+    <Selector label={`${prefix}Check`} value={check.value} options={conditionChecks.map(item => ({ value: item.value, label: item.label }))}
+      onChange={value => { const next = conditionChecks.find(item => item.value === value) ?? conditionChecks[0]; set({ check: next.value as ConditionCheck, operator: next.operators[0], value: '', field: '' }); }} />
+    {check.value === 'field' ? <Selector label={`${prefix}Field`} hasClear value={str(rule.field) || null} placeholder="Choose a field"
+      options={contactFieldChoices.map(item => ({ value: item.value, label: item.label }))} onChange={value => set({ field: value ?? '' })} /> : null}
+    {check.value === 'form_field' ? <TextInput label={`${prefix}Form field name`} description="The field’s name in the form that started the workflow, e.g. role." value={str(rule.field)} onChange={value => set({ field: value })} /> : null}
+    <Selector label={`${prefix}Comparison`} value={check.operators.includes(rule.operator as never) ? str(rule.operator) : check.operators[0]}
+      options={check.operators.map(op => ({ value: op, label: operatorLabels[op] }))} onChange={value => set({ operator: value ?? check.operators[0] })} />
+    {check.needsValue && needsCompare(rule.operator) ? <TextInput label={`${prefix}${check.value === 'tag' ? 'Tag' : 'Value'}`} value={str(rule.value)} onChange={value => set({ value })}
+      description={check.value === 'deal_value' ? 'Compares the deal that started the workflow, else the contact’s largest deal.' : undefined} /> : null}
+  </>;
+}
+
+function GroupEditor({ group, depth, onChange, onRemove }: { group: ConditionGroup; depth: number; onChange: (group: ConditionGroup) => void; onRemove?: () => void }) {
+  const update = (index: number, next: Rule | ConditionGroup) => onChange({ ...group, rules: group.rules.map((item, at) => at === index ? next as ConditionGroup : item) });
+  const remove = (index: number) => onChange({ ...group, rules: group.rules.filter((_, at) => at !== index) });
+  return <div className="ov-journeys-group" data-depth={depth} role="group" aria-label={depth === 1 ? 'Condition rules' : `Nested group, level ${depth}`}>
+    <div className="ov-actions ov-actions--between">
+      <SegmentedControl label={depth === 1 ? 'Contacts match when' : 'This group matches when'} size="sm" value={group.match}
+        onChange={value => onChange({ ...group, match: value === 'any' ? 'any' : 'all' })}>
+        <SegmentedControlItem value="all" label="All rules (AND)" />
+        <SegmentedControlItem value="any" label="Any rule (OR)" />
+      </SegmentedControl>
+      {onRemove ? <IconButton size="sm" variant="ghost" label="Remove this group" icon={<Trash2 size={14} />} onClick={onRemove} /> : null}
+    </div>
+    {group.rules.map((item, index) => isConditionGroup(item)
+      ? <GroupEditor key={index} group={item} depth={depth + 1} onChange={next => update(index, next)} onRemove={() => remove(index)} />
+      : <div key={index} className="ov-journeys-rule">
+        <div className="ov-actions ov-actions--between">
+          <Text type="label" color="secondary">Rule {index + 1}</Text>
+          {group.rules.length > 1 ? <IconButton size="sm" variant="ghost" label={`Remove rule ${index + 1}`} icon={<Trash2 size={14} />} onClick={() => remove(index)} /> : null}
+        </div>
+        <RuleFields rule={item as Rule} onChange={next => update(index, next)} prefix={`Rule ${index + 1}: `} />
+      </div>)}
+    <div className="ov-actions">
+      <Button size="sm" icon={<Plus size={14} />} label="Add rule" isDisabled={group.rules.length >= maxGroupRules}
+        onClick={() => onChange({ ...group, rules: [...group.rules, defaultRule() as never] })} />
+      {depth < maxConditionDepth ? <Button size="sm" variant="ghost" icon={<Plus size={14} />} label="Add group" isDisabled={group.rules.length >= maxGroupRules}
+        onClick={() => onChange({ ...group, rules: [...group.rules, { match: group.match === 'all' ? 'any' : 'all', rules: [defaultRule() as never] }] })} /> : null}
+    </div>
+  </div>;
+}
+
+/** The single-rule form until a second rule is added, then a group editor; going back to one plain rule restores the single form. */
+function ConditionEditor({ value, onChange }: { value: Rule; onChange: (value: Rule) => void }) {
+  if (isConditionGroup(value.group)) {
+    const group = value.group;
+    const single = group.rules.length === 1 && !isConditionGroup(group.rules[0]);
+    return <>
+      <GroupEditor group={group} depth={1} onChange={next => onChange({ group: next })} />
+      {single ? <div><Button size="sm" variant="ghost" label="Use a single rule" onClick={() => onChange(pickRule(group.rules[0] as Rule))} /></div> : null}
+    </>;
+  }
+  return <>
+    <RuleFields rule={value} onChange={next => onChange(pickRule(next))} />
+    <div><Button size="sm" icon={<Plus size={14} />} label="Add another rule" onClick={() => onChange({ group: { match: 'all', rules: [pickRule(value), defaultRule()] } })} /></div>
+  </>;
+}
+
+/* ── Events to wait for or count as a goal (JRN-15, JRN-16) ───────────────────────────────────────── */
+
+function EventFields({ config, lookups, set, label }: { config: Record<string, unknown>; lookups: BuilderLookups; set: (patch: Record<string, unknown>) => void; label: string }) {
+  const spec = waitEventSpec(config.eventType) ?? waitEventSpecs[0];
+  const f = record(config.filters) as TriggerFilters;
+  const filters = (patch: TriggerFilters) => set({ filters: { ...f, ...patch } });
+  return <>
+    <Selector label={label} value={spec.type} options={waitEventSpecs.map(item => ({ value: item.type, label: item.label }))}
+      onChange={value => set({ eventType: value ?? spec.type, filters: {} })} />
+    {spec.filters.includes('form') ? <Selector label="Form" value={f.formId || 'any'} isLoading={lookups.forms.status === 'loading'}
+      description={lookupHint(lookups.forms, 'Forms', 'Build one in Sites & Forms › Forms.')}
+      options={[{ value: 'any', label: 'Any form' }, ...lookups.forms.items.map(item => ({ value: item.id, label: item.name }))]}
+      onChange={value => filters({ formId: !value || value === 'any' ? '' : value, formName: lookups.forms.items.find(item => item.id === value)?.name ?? '' })} /> : null}
+    {spec.filters.includes('page') ? <Selector label="Landing page" value={f.pageId || 'any'} isLoading={lookups.pages.status === 'loading'}
+      options={[{ value: 'any', label: 'Any page' }, ...lookups.pages.items.map(item => ({ value: item.id, label: item.name }))]}
+      onChange={value => filters({ pageId: !value || value === 'any' ? '' : value, pageName: lookups.pages.items.find(item => item.id === value)?.name ?? '' })} /> : null}
+    {spec.filters.includes('pipeline') ? <Selector label="Pipeline" value={f.pipelineId || 'any'} isLoading={lookups.pipelines.status === 'loading'}
+      options={[{ value: 'any', label: 'Any pipeline' }, ...lookups.pipelines.items.map(item => ({ value: item.id, label: item.name }))]}
+      onChange={value => filters({ pipelineId: !value || value === 'any' ? '' : value, pipelineName: lookups.pipelines.items.find(item => item.id === value)?.name ?? '' })} /> : null}
+    {spec.filters.includes('tag') ? <TextInput label="Tag" isRequired value={f.tag ?? ''} placeholder="e.g. customer" onChange={value => filters({ tag: value.trim() })} /> : null}
+    {spec.filters.includes('url') ? <>
+      <TextInput label="Link contains" isOptional description="Leave empty for any link. Clicks flagged as mail scanners never count." value={f.urlContains ?? ''} onChange={value => filters({ urlContains: value.trim() })} />
+      <Selector label="In which emails" value={f.sameFlow === 'yes' ? 'yes' : 'any'}
+        options={[{ value: 'any', label: 'Any email' }, { value: 'yes', label: 'Emails sent by this workflow' }]} onChange={value => filters({ sameFlow: value === 'yes' ? 'yes' : '' })} />
+    </> : null}
+  </>;
+}
+
 function generateSecret() {
   const bytes = new Uint8Array(24);
   crypto.getRandomValues(bytes);
@@ -77,15 +176,14 @@ function generateSecret() {
 }
 
 /** The settings form for one step. Edits apply to the draft immediately; Save stores the draft. */
-export function NodeConfig({ node, lookups, readOnly, onChange, onDelete }: {
-  node: FlowNode; lookups: BuilderLookups; readOnly: boolean; onChange: (config: Record<string, unknown>) => void; onDelete: () => void;
+export function NodeConfig({ node, flowId, lookups, readOnly, onChange, onDelete }: {
+  node: FlowNode; flowId?: string; lookups: BuilderLookups; readOnly: boolean; onChange: (config: Record<string, unknown>) => void; onDelete: () => void;
 }) {
   const spec = nodeSpec(node.type);
   const c = node.config ?? {};
   const set = (patch: Record<string, unknown>) => onChange({ ...c, ...patch });
   const Icon = nodeIcons[node.type];
   const issues = nodeIssues(node);
-  const check = conditionChecks.find(item => item.value === c.check) ?? conditionChecks[0];
 
   const body = (() => {
     switch (node.type) {
@@ -106,16 +204,44 @@ export function NodeConfig({ node, lookups, readOnly, onChange, onDelete }: {
         </div>}
       </>;
       case 'condition': return <>
-        <Selector label="Check" value={check.value} options={conditionChecks.map(item => ({ value: item.value, label: item.label }))}
-          onChange={value => { const next = conditionChecks.find(item => item.value === value) ?? conditionChecks[0]; set({ check: next.value as ConditionCheck, operator: next.operators[0], value: '', field: '' }); }} />
-        {check.value === 'field' ? <Selector label="Field" hasClear value={str(c.field) || null} placeholder="Choose a field"
-          options={contactFieldChoices.map(item => ({ value: item.value, label: item.label }))} onChange={value => set({ field: value ?? '' })} /> : null}
-        {check.value === 'form_field' ? <TextInput label="Form field name" description="The field’s name in the form that started the workflow, e.g. role." value={str(c.field)} onChange={value => set({ field: value })} /> : null}
-        <Selector label="Comparison" value={check.operators.includes(c.operator as never) ? str(c.operator) : check.operators[0]}
-          options={check.operators.map(op => ({ value: op, label: operatorLabels[op] }))} onChange={value => set({ operator: value ?? check.operators[0] })} />
-        {check.needsValue && needsCompare(c.operator) ? <TextInput label={check.value === 'tag' ? 'Tag' : 'Value'} value={str(c.value)} onChange={value => set({ value })}
-          description={check.value === 'deal_value' ? 'Compares the deal that started the workflow, else the contact’s largest deal.' : undefined} /> : null}
-        <Text type="supporting" color="secondary">Contacts who match continue on the Yes path; everyone else takes No.</Text>
+        <ConditionEditor value={c} onChange={onChange} />
+        <Text type="supporting" color="secondary">Contacts who match continue on the Yes path; everyone else takes No. Groups can mix AND and OR, up to {maxConditionDepth} levels deep.</Text>
+      </>;
+      case 'wait_for_event': return <>
+        <EventFields config={c} lookups={lookups} set={set} label="Wait until the contact" />
+        <div className="ov-form-grid">
+          <NumberInput label="Time out after" min={1} max={1000} isIntegerOnly value={numberOr(c.amount)} onChange={value => set({ amount: value })} />
+          <Selector label="Unit" value={str(c.unit) || 'days'} options={['minutes', 'hours', 'days', 'weeks'].map(unit => ({ value: unit, label: unit[0].toUpperCase() + unit.slice(1) }))}
+            onChange={value => set({ unit: value ?? 'days' })} />
+        </div>
+        <Text type="supporting" color="secondary">Contacts who do it continue on Happened as soon as the event arrives; the rest take Timed out when the time is up. Only events after the contact reaches this step count.</Text>
+      </>;
+      case 'run_flow': {
+        const choices = lookups.flows.items.filter(item => item.id !== flowId && item.status !== 'archived');
+        return <>
+          <Selector label="Workflow to start" hasClear value={str(c.flowId) || null} placeholder="Choose a workflow" isLoading={lookups.flows.status === 'loading'}
+            description={lookupHint(lookups.flows, 'Other workflows', 'Create the workflow to start first.')}
+            options={choices.map(item => ({ value: item.id, label: item.name, description: item.status === 'published' ? 'Published' : 'Not live: publish it so contacts can enter' }))}
+            onChange={value => set({ flowId: value ?? '', flowName: choices.find(item => item.id === value)?.name ?? '' })} />
+          <Text type="supporting" color="secondary">The contact enters that workflow’s live version and this one carries on straight away. Loops are refused and workflows can start others at most 3 levels deep. If the contact cannot enter (paused, once only, already in it), the reason is logged and this workflow continues.</Text>
+        </>;
+      }
+      case 'goal': return <>
+        <TextInput label="Goal name" isRequired placeholder="e.g. Meeting booked" value={str(c.name)} onChange={value => set({ name: value })} />
+        <SegmentedControl label="The goal is met when" size="sm" value={c.kind === 'condition' ? 'condition' : 'event'}
+          onChange={value => set(value === 'condition'
+            ? { kind: 'condition', condition: Object.keys(record(c.condition)).length ? c.condition : defaultRule() }
+            : { kind: 'event', eventType: str(c.eventType) || 'appointment.booked', filters: record(c.filters) })}>
+          <SegmentedControlItem value="event" label="The contact does something" />
+          <SegmentedControlItem value="condition" label="The contact matches rules" />
+        </SegmentedControl>
+        {c.kind === 'condition'
+          ? <ConditionEditor value={record(c.condition)} onChange={condition => set({ condition })} />
+          : <EventFields config={c} lookups={lookups} set={set} label="Event" />}
+        <Selector label="If a contact reaches this step without meeting the goal" value={c.notMet === 'exit' ? 'exit' : 'continue'}
+          options={[{ value: 'continue', label: 'Continue without a conversion' }, { value: 'exit', label: 'Leave the workflow' }]}
+          onChange={value => set({ notMet: value === 'exit' ? 'exit' : 'continue' })} />
+        <Text type="supporting" color="secondary">Contacts anywhere earlier in the workflow who meet the goal skip straight here and a conversion is counted in Results. The goal needs no incoming connection. Connect a next step to continue from it, or leave it unconnected to finish the workflow as converted.</Text>
       </>;
       case 'split': return <>
         <NumberInput label="Share for path A (%)" min={1} max={99} isIntegerOnly value={clampPercent(c.percentA)} onChange={value => set({ percentA: value })} />
@@ -214,9 +340,38 @@ function TriggerFilterFields({ trigger, lookups, onChange }: { trigger: FlowTrig
     })() : null}
     {spec.filters.includes('tag') ? <TextInput label="Tag" isRequired value={f.tag ?? ''} onChange={value => set({ tag: value.trim() })} placeholder="e.g. customer" /> : null}
     {spec.filters.includes('hook') ? <HookFilter fields={f} onChange={set} /> : null}
+    {spec.filters.includes('schedule') ? <ScheduleFields filters={f} onChange={set} /> : null}
     {spec.filters.includes('campaign') ? <Selector label="Campaign" value={f.campaignId || 'any'} isLoading={lookups.campaigns.status === 'loading'}
       options={[{ value: 'any', label: 'Any campaign' }, ...lookups.campaigns.items.map(item => ({ value: item.id, label: item.name }))]}
       onChange={value => set({ campaignId: !value || value === 'any' ? '' : value, campaignName: lookups.campaigns.items.find(item => item.id === value)?.name ?? '' })} /> : null}
+  </>;
+}
+
+export function browserTimeZone() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; }
+}
+
+/** Schedule trigger fields (JRN-19): when it runs, in which time zone, and who enters. */
+function ScheduleFields({ filters, onChange }: { filters: TriggerFilters; onChange: (patch: TriggerFilters) => void }) {
+  const [now] = useState(() => new Date());
+  const issues = scheduleIssues(filters);
+  const next = nextScheduledRun(filters, now);
+  return <>
+    <SegmentedControl label="Repeat" size="sm" value={filters.frequency === 'weekly' ? 'weekly' : 'daily'}
+      onChange={value => onChange(value === 'weekly' ? { frequency: 'weekly', weekday: filters.weekday || '1' } : { frequency: 'daily' })}>
+      <SegmentedControlItem value="daily" label="Every day" />
+      <SegmentedControlItem value="weekly" label="Every week" />
+    </SegmentedControl>
+    <div className="ov-form-grid">
+      {filters.frequency === 'weekly' ? <Selector label="Day" value={filters.weekday || '1'} options={weekdayNames.map((name, index) => ({ value: String(index + 1), label: name }))}
+        onChange={value => onChange({ weekday: value ?? '1' })} /> : null}
+      <TextInput label="Time (HH:MM)" placeholder="09:00" value={filters.time ?? ''} onChange={value => onChange({ time: value.trim() })} />
+      <TextInput label="Time zone" placeholder="Europe/London" description="An IANA name such as Europe/London or America/New_York." value={filters.timezone ?? ''} onChange={value => onChange({ timezone: value.trim() })} />
+    </div>
+    <TextInput label="Contacts with tag" placeholder="e.g. renewal-due" value={filters.audienceTag ?? ''} onChange={value => onChange({ audienceTag: value.trim() })} />
+    <TextInput label="Lifecycle stage" isOptional placeholder="e.g. Customer" description="With a tag as well, contacts need both." value={filters.audienceStage ?? ''} onChange={value => onChange({ audienceStage: value.trim() })} />
+    {issues.length ? <ul className="ov-journeys-issues">{issues.map(issue => <li key={issue} className="ov-journeys-issue" data-level="error">{issue}</li>)}</ul>
+      : next ? <Text type="supporting" color="secondary">Once published, the next run is {next.at.toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: filters.timezone })} ({filters.timezone}). Each run enrols matching contacts once; re-entry rules still apply.</Text> : null}
   </>;
 }
 
@@ -252,7 +407,10 @@ export function TriggerPanel({ triggers, reentry, lookups, readOnly, onTriggers,
         </div>
         <Selector label="Trigger" value={trigger.type}
           options={flowTriggerSpecs.map(spec => ({ value: spec.type, label: spec.label, description: spec.description }))}
-          onChange={value => update(trigger.id, { type: (value ?? 'form.submitted') as FlowTriggerType, filters: {} })} />
+          onChange={value => update(trigger.id, {
+            type: (value ?? 'form.submitted') as FlowTriggerType,
+            filters: value === 'schedule' ? { frequency: 'daily', time: '09:00', timezone: browserTimeZone() } : {},
+          })} />
         <TriggerFilterFields trigger={trigger} lookups={lookups} onChange={filters => update(trigger.id, { filters })} />
       </div>)}
       {!readOnly && triggers.length < 10 ? <div><Button size="sm" icon={<Plus size={14} />} label={triggers.length ? 'Add another trigger' : 'Add a trigger'}

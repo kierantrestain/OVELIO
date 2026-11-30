@@ -2,13 +2,15 @@
 
 import '@/styles/journeys.css';
 import {
-  ArrowRightLeft, BellRing, BriefcaseBusiness, CircleStop, Clock, GitBranch, ListTodo, Mail, Play, Split, Tag, Tags, TrendingUp, Webhook,
+  ArrowRightLeft, BellRing, BriefcaseBusiness, CircleStop, Clock, Flag, GitBranch, Hourglass, ListTodo, Mail, Play, Split, Tag, Tags, TrendingUp,
+  Webhook, Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import NextLink from 'next/link';
 import { useEffect, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Text } from '@astryxdesign/core/Text';
 import type {
   EnrolmentDetail, EnrolmentStatus, FlowGraph, FlowNodeType, FlowStatus, StepLog, StepStatus,
@@ -21,7 +23,7 @@ import type { Tone } from '../ui';
 export const nodeIcons: Record<FlowNodeType, LucideIcon> = {
   start: Play, wait: Clock, condition: GitBranch, split: Split, send_email: Mail, add_tag: Tag, remove_tag: Tags,
   adjust_score: TrendingUp, create_deal: BriefcaseBusiness, move_deal: ArrowRightLeft, create_task: ListTodo,
-  notify_owner: BellRing, webhook: Webhook, exit: CircleStop,
+  notify_owner: BellRing, webhook: Webhook, exit: CircleStop, wait_for_event: Hourglass, run_flow: Workflow, goal: Flag,
 };
 
 export const paletteGroups = [...new Set(flowNodeSpecs.filter(spec => spec.type !== 'start').map(spec => spec.group))];
@@ -61,6 +63,7 @@ export const triggerLabel = (type: string) => type === 'manual' ? 'Manual enrolm
 export function EnrolmentDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged?: () => void }) {
   const detail = useResource<EnrolmentDetail>(`/journeys/enrolments/${id}`);
   const action = useAction();
+  const [version, setVersion] = useState<'original' | 'latest'>('original');
   const item = detail.data;
   useEffect(() => {
     if (!item || (item.status !== 'active' && item.status !== 'waiting')) return;
@@ -81,11 +84,16 @@ export function EnrolmentDrawer({ id, onClose, onChanged }: { id: string; onClos
         {item.contactId ? <NextLink href={`/crm/contacts/${item.contactId}`}>Open contact</NextLink> : <Text color="secondary">No contact (campaign trigger)</Text>}
         <NextLink href={`/automations/flows/${item.flowId}`}>Open workflow</NextLink>
       </div>
+      {item.parentEnrolmentId ? <Text type="supporting" color="secondary">Started by another workflow’s “Start another workflow” step.</Text> : null}
       <StepLogList logs={item.logs} />
       {action.error ? <Banner status="error" title={action.error} /> : null}
+      {item.status === 'failed' ? <SegmentedControl label="Replay on" size="sm" value={version} onChange={value => setVersion(value === 'latest' ? 'latest' : 'original')}>
+        <SegmentedControlItem value="original" label={`Version ${item.version} (entered)`} />
+        <SegmentedControlItem value="latest" label="Live version (after a fix)" />
+      </SegmentedControl> : null}
       <div className="ov-actions ov-actions--end">
-        {item.status === 'failed' ? <Button variant="primary" label="Retry the failed step" isLoading={action.busy}
-          onClick={() => void action.run(async () => { await api(`/journeys/enrolments/${id}/retry`, 'POST'); detail.refresh(); onChanged?.(); }, 'Retry queued.')} /> : null}
+        {item.status === 'failed' ? <Button variant="primary" label="Replay from the failed step" isLoading={action.busy}
+          onClick={() => void action.run(async () => { await api(`/journeys/enrolments/${id}/replay`, 'POST', { version }); detail.refresh(); onChanged?.(); }, 'Replay queued. It is recorded in the run log and the audit log.')} /> : null}
         {item.status === 'active' || item.status === 'waiting' ? <Button label="Remove from workflow" isLoading={action.busy}
           onClick={() => void action.run(async () => { await api(`/journeys/enrolments/${id}/exit`, 'POST'); detail.refresh(); onChanged?.(); }, 'Contact removed from the workflow.')} /> : null}
       </div>
