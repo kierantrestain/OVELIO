@@ -13,6 +13,7 @@ const { setMailTransport } = await import('../../src/server/mailer');
 const { revenueModule } = await import('../../src/server/revenue/module');
 const { issueInvoice, recordPayment } = await import('../../src/server/revenue/invoices');
 const { importStripeBalance, parseDay, parseMoney } = await import('../../src/server/revenue/reconciliation');
+const { priceLine } = await import('../../src/contracts/revenue');
 const { runOverdueSweep } = await import('../../src/server/revenue/receivables');
 const flows = await import('../../src/server/journeys/flows');
 type Reconciliation = import('../../src/contracts/revenue').Reconciliation;
@@ -47,7 +48,7 @@ const unix = (iso: string) => Math.floor(Date.parse(iso + 'T12:00:00Z') / 1000);
 async function invoice(input: { total: number; currency?: string; dueDate?: string | null; contactId?: number | null; email?: string; name?: string }) {
   return issueInvoice({
     kind: 'manual', description: 'Reconciliation test', currency: input.currency ?? 'GBP', dueDate: input.dueDate === undefined ? day(14) : input.dueDate,
-    lines: [{ name: 'Consulting (sample)', quantity: 1, unitPrice: input.total }], contactId: input.contactId ?? null, contactEmail: input.email ?? '',
+    lines: [priceLine({ name: 'Consulting (sample)', quantity: 1, unitPrice: input.total })], contactId: input.contactId ?? null, contactEmail: input.email ?? '',
     contactName: input.name ?? 'Sample client',
   });
 }
