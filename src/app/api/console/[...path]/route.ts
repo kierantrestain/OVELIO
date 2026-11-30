@@ -49,7 +49,8 @@ async function dispatch(request: Request, context: { params: Promise<{ path: str
       drainAfterResponse();
       if (request.method !== 'GET') assertPreviewOrigin(request);
       if (!found) {
-        await requireUser('analyst');
+        // Sample data stands in for the engines here, under the role the engine endpoint requires in production.
+        await requireUser(find(engineEndpoints, request.method, joined)?.entry.role ?? 'analyst');
         return await handleDevPreviewConsole(request, path);
       }
     }
@@ -66,4 +67,4 @@ async function dispatch(request: Request, context: { params: Promise<{ path: str
   }
 }
 
-export { dispatch as GET, dispatch as POST, dispatch as PATCH, dispatch as DELETE };
+export { dispatch as GET, dispatch as POST, dispatch as PUT, dispatch as PATCH, dispatch as DELETE };
