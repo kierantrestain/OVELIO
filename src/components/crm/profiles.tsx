@@ -24,6 +24,7 @@ import {
   ActivityLogger, DealDrawer, EmailDrawer, Kv, OwnerSelect, TaskDrawer, TaskLine, Timeline, followUpDefaults, money, shortDate, statusLabel, statusTone, useTeam,
 } from './common';
 import type { TaskDefaults } from './common';
+import { ContactChannelsPanel } from '../channels/contact-panel';
 
 const consentBadge: Record<string, [string, Tone]> = { opted_in: ['Opted in', 'success'], unknown: ['No consent recorded', 'warning'], suppressed: ['Suppressed', 'error'] };
 
@@ -107,6 +108,7 @@ export function ContactProfileView({ id }: { id: string }) {
             <Kv label="Created">{shortDate(contact.createdAt)}</Kv>
           </div>
         </Panel>
+        <ContactChannelsPanel contactId={contactId} />
         <Panel title="Deals" action={<Button size="sm" label="New deal" icon={<Plus size={14} />} onClick={() => setDrawer('deal')} isDisabled={!pipelines.data?.items.length} />}>
           <DealList deals={data.deals} empty="No deals with this contact yet." />
         </Panel>

@@ -70,6 +70,8 @@ export const platformEventTypes = [
   'appointment.booked', 'appointment.rescheduled', 'appointment.cancelled', 'appointment.completed', 'appointment.no_show',
   // Website live chat (CRM): a visitor who left an email starts a chat or sends a message.
   'chat.started', 'chat.message_received',
+  // SMS (Twilio) and WhatsApp Business (Meta Cloud API) messages, src/server/channels/.
+  'sms.sent', 'sms.received', 'whatsapp.sent', 'whatsapp.received',
   // Connectors: a signed delivery to an inbound webhook (src/server/journeys/hooks.ts).
   'webhook.received',
 ] as const;

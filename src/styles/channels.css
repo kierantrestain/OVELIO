@@ -1,0 +1,7 @@
+/* SMS & WhatsApp channels (src/components/channels/). */
+.ov-channels-code { font-family: var(--font-family-mono, ui-monospace, monospace); font-size: var(--font-size-xs); background: var(--color-background-muted); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.ov-channels-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ov-channels-messages { max-height: 24rem; overflow-y: auto; }
+.ov-channels-messages > li, .ov-channels-list > li { display: block; }
+.ov-channels-consent { display: grid; gap: 4px; min-width: 0; }
+.ov-channels-consent > * { overflow-wrap: anywhere; }
