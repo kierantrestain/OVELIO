@@ -88,6 +88,7 @@ export const emailFonts: { value: string; label: string }[] = [
 
 export const templateCategories = [
   'Newsletter', 'Announcement', 'Promotion', 'Welcome series', 'Event', 'B2B marketing', 'Product launch', 'Transactional',
+  'E-commerce', 'Customer retention', 'Sales',
 ] as const;
 export type TemplateCategory = (typeof templateCategories)[number];
 

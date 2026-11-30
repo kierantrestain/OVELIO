@@ -10,6 +10,7 @@ const { sanitizeEmailHtml, studioNewsletterBody } = await import('../../src/serv
 const { toListmonkHtml, toMauticHtml, fromListmonkHtml } = await import('../../src/server/studio/convert');
 const { applyBrand, defaultBrand } = await import('../../src/server/studio/brand');
 const { emailTemplates } = await import('../../src/templates/email');
+const { unknownMergeTags } = await import('../../src/contracts/merge-tags');
 const { templateCategories } = await import('../../src/contracts/studio');
 const { studioModule } = await import('../../src/server/studio/module');
 const { upsertContact } = await import('../../src/server/directory');
@@ -87,7 +88,7 @@ test('EML-04 newsletter bodies keep allow-listed Listmonk tags and escape every 
 });
 
 test('EML-05 every gallery template compiles with zero MJML errors, three per category', async () => {
-  assert.ok(emailTemplates.length >= 24);
+  assert.ok(emailTemplates.length >= 33);
   for (const category of templateCategories) assert.equal(emailTemplates.filter(item => item.category === category).length, 3, category);
   assert.equal(new Set(emailTemplates.map(item => item.key)).size, emailTemplates.length, 'keys are unique');
   const brand = await defaultBrand();
@@ -105,6 +106,34 @@ test('EML-05 every gallery template compiles with zero MJML errors, three per ca
     }
     for (const match of source.matchAll(/<mj-image[^>]*>/g)) assert.match(match[0], /alt="[^"]+"/, `${template.key} images have alt text`);
   }
+});
+
+test('EML-30 e-commerce, retention and sales templates are distinct, use known merge tags and reach the gallery with thumbnails', async () => {
+  const added = emailTemplates.filter(item => ['E-commerce', 'Customer retention', 'Sales'].includes(item.category));
+  assert.deepEqual(added.map(item => item.key).sort(), [
+    'ecom-abandoned-cart', 'ecom-back-in-stock', 'ecom-review-request', 'retention-nps', 'retention-renewal', 'retention-winback',
+    'sales-meeting-recap', 'sales-personal-outreach', 'sales-proposal-followup',
+  ]);
+  // Structure, not colour: the sequence of MJML elements differs for every hand-built template.
+  const skeleton = (mjml: string) => [...mjml.matchAll(/<(mj-[a-z]+)/g)].map(match => match[1]).join(' ');
+  assert.equal(new Set(emailTemplates.map(item => skeleton(item.mjml))).size, emailTemplates.length, 'no two hand-built templates share a layout');
+  for (const template of added) {
+    assert.deepEqual(unknownMergeTags(template.mjml + template.subject + template.preheader), [], `${template.key} uses only known merge tags`);
+    assert.match(template.mjml, /\{\{contact\.first_name/, `${template.key} is personalised`);
+  }
+  assert.match(emailTemplates.find(item => item.key === 'ecom-abandoned-cart')!.mjml, /Product photo:/, 'cart lists products');
+  assert.match(emailTemplates.find(item => item.key === 'retention-nps')!.mjml, /\?nps=10/, 'the scale links every score');
+  assert.match(emailTemplates.find(item => item.key === 'ecom-review-request')!.mjml, /\[\[brand\.social\]\]/, 'review request carries the social block');
+  assert.doesNotMatch(emailTemplates.find(item => item.key === 'sales-personal-outreach')!.mjml, /<mj-button|<mj-image/, 'plain outreach has no buttons or images');
+  const gallery = await call<{ items: { key: string; category: string; source: string }[] }>('GET', 'studio/templates');
+  for (const template of added) {
+    const row = gallery.data.items.find(item => item.key === template.key);
+    assert.equal(row?.source, 'curated', `${template.key} is listed as hand-built`);
+    const thumbnail = await call<{ html: string }>('GET', `studio/templates/${template.key}/html`);
+    assert.equal(thumbnail.status, 200);
+    assert.match(thumbnail.data.html, /<html/i, `${template.key} renders a thumbnail`);
+  }
+  assert.ok(gallery.data.items.filter(item => item.source === 'curated').length >= 33);
 });
 
 test('EML-06 designs: create from template, autosave with version check, versions, restore, duplicate, archive', async () => {
