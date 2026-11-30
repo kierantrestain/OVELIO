@@ -16,7 +16,7 @@ export const flowTriggerTypes = [
   'contact.created', 'contact.tagged', 'email.unsubscribed', 'campaign.launched',
   'quote.viewed', 'quote.accepted', 'quote.declined', 'payment.succeeded', 'payment.failed', 'subscription.cancelled',
   'appointment.booked', 'appointment.rescheduled', 'appointment.cancelled', 'appointment.completed', 'appointment.no_show',
-  'webhook.received',
+  'webhook.received', 'chat.started',
 ] as const;
 export type FlowTriggerType = (typeof flowTriggerTypes)[number];
 
@@ -65,6 +65,7 @@ export const flowTriggerSpecs: FlowTriggerSpec[] = [
   { type: 'task.completed', label: 'Task completed', group: 'Sales', description: 'A task linked to a contact is marked done.', filters: [] },
   { type: 'contact.created', label: 'Contact created', group: 'Contacts', description: 'A new contact is added.', filters: [] },
   { type: 'contact.tagged', label: 'Tag added', group: 'Contacts', description: 'A contact receives a tag.', filters: ['tag'], required: ['tag'] },
+  { type: 'chat.started', label: 'Live chat started', group: 'Contacts', description: 'A website visitor who left their email starts a live chat.', filters: [] },
   { type: 'email.unsubscribed', label: 'Unsubscribed', group: 'Contacts', description: 'A contact unsubscribes from email.', filters: [] },
   { type: 'quote.viewed', label: 'Proposal viewed', group: 'Revenue', description: 'A client opens a sent proposal (at most once a day).', filters: [] },
   { type: 'quote.accepted', label: 'Proposal accepted', group: 'Revenue', description: 'A client signs and accepts a proposal.', filters: [] },

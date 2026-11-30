@@ -82,7 +82,7 @@ test('CAL-07 only the initiating login can complete a calendar connection and di
     const start = await consoleEndpoint<{ url: string }>(teammate, 'POST', connectionPath + '/google', { cookie });
     const authorize = new URL(start.url);
     const state = authorize.searchParams.get('state')!;
-    assert.equal(authorize.searchParams.get('scope'), 'https://www.googleapis.com/auth/calendar.freebusy');
+    assert.equal(authorize.searchParams.get('scope'), 'https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/calendar.events.freebusy');
     assert.equal(authorize.searchParams.get('code_challenge_method'), 'S256');
     assert.equal(authorize.searchParams.get('redirect_uri'), process.env.APP_ORIGIN + '/api/console/calendar/connections/google/callback');
     const search = `?code=synthetic-authorization&state=${state}`;

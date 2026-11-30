@@ -61,6 +61,8 @@ export function eventTitle(event: PlatformEvent): { title: string; detail?: stri
     case 'appointment.cancelled': return { title: `Meeting cancelled: ${text(p.title)}`.trim(), detail: text(p.reason) || undefined, tone: 'warning' };
     case 'appointment.completed': return { title: `Meeting held: ${text(p.title)}`.trim(), tone: 'success' };
     case 'appointment.no_show': return { title: `No-show: ${text(p.title)}`.trim(), tone: 'error' };
+    case 'chat.started': return { title: 'Started a live chat', detail: text(p.pageUrl) || undefined, tone: 'info' };
+    case 'chat.message_received': return { title: 'Sent a live chat message', detail: text(p.preview) || undefined };
     default: return { title: event.type };
   }
 }

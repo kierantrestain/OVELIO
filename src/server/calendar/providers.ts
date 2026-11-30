@@ -2,6 +2,8 @@ import { z } from 'zod';
 import type { CalendarProvider } from '@/contracts/calendar';
 
 const googleScope = 'https://www.googleapis.com/auth/calendar.freebusy';
+// Incremental change tracking lists event times only. The free/busy event scope omits titles, attendees and bodies.
+const googleChangesScope = 'https://www.googleapis.com/auth/calendar.events.freebusy';
 const googleWriteScope = 'https://www.googleapis.com/auth/calendar.events.owned';
 const graphBase = 'https://graph.microsoft.com/v1.0/me/calendar';
 const graphScope = 'https://graph.microsoft.com/Calendars.ReadBasic';
@@ -17,7 +19,7 @@ export function calendarProviderConfig(provider: CalendarProvider, mirror = fals
     clientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() ?? '',
     authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
     token: 'https://oauth2.googleapis.com/token',
-    scopes: mirror ? `openid ${googleScope} ${googleWriteScope}` : googleScope,
+    scopes: mirror ? `openid ${googleScope} ${googleChangesScope} ${googleWriteScope}` : `${googleScope} ${googleChangesScope}`,
     extra: { access_type: 'offline', prompt: 'consent select_account' },
   };
   const configured = process.env.MICROSOFT_TENANT_ID?.trim();
@@ -37,7 +39,14 @@ export function calendarProviderConfig(provider: CalendarProvider, mirror = fals
 }
 
 export class ProviderResponseError extends Error {
-  constructor(readonly status: number) { super('The calendar provider declined the request.'); }
+  constructor(readonly status: number, readonly retryAfterSeconds?: number) { super('The calendar provider declined the request.'); }
+}
+
+function retryAfter(response: Response) {
+  const value = response.headers.get('retry-after');
+  if (!value) return undefined;
+  const seconds = /^\d{1,6}$/.test(value) ? Number(value) : (Date.parse(value) - Date.now()) / 1000;
+  return Number.isFinite(seconds) && seconds > 0 ? Math.min(Math.ceil(seconds), 86_400) : undefined;
 }
 
 export function providerNeedsRefresh(error: unknown) {
@@ -46,7 +55,10 @@ export function providerNeedsRefresh(error: unknown) {
 
 export async function calendarProviderRequest(url: string, init: RequestInit) {
   const response = await fetch(url, { ...init, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(4500) });
-  if (!response.ok) throw new ProviderResponseError(response.status);
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    throw new ProviderResponseError(response.status, retryAfter(response));
+  }
   return response;
 }
 

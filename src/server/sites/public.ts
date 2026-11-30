@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { ContactUpsert, Utm } from '@/contracts/platform';
 import type { SubmitResult } from '@/contracts/sites';
 import { AppError } from '../config';
+import { liveChatPageTag } from '../crm/chat';
 import { db, transaction } from '../db';
 import { getContact, upsertContact } from '../directory';
 import { emitEvent } from '../events';
@@ -111,7 +112,8 @@ export async function servePage(request: Request, slug: string, hostname?: strin
   if (page.ab_enabled && variants.length) {
     headers['set-cookie'] = `${cookieName}=${variant}; Max-Age=2592000; Path=/; SameSite=Lax${url.protocol === 'https:' ? '; Secure' : ''}`;
   }
-  return htmlResponse(document, 200, headers);
+  const chat = await liveChatPageTag();
+  return htmlResponse(chat ? document.replace('</body>', chat + '</body>') : document, 200, headers);
 }
 
 /** The hosted form page at /f/<formId>. */
