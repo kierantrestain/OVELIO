@@ -60,11 +60,16 @@ export async function createPage(input: CreatePageInput, user: Pick<User, 'id'> 
       }
       if (formId) html = html.replace(/data-ovelio-form=""/g, `data-ovelio-form="${formId}"`);
     }
+    if (html.includes('data-ovelio-booking=""')) {
+      // SIT-19: template booking buttons start on the workspace's first active booking type; publishing still checks it.
+      const type = (await tx.query<{ id: string }>('SELECT id FROM calendar_booking_types WHERE active ORDER BY created_at LIMIT 1')).rows[0];
+      if (type) html = html.replace(/data-ovelio-booking=""/g, `data-ovelio-booking="${type.id}"`);
+    }
     const designId = await insertDesign(tx, { name, html, css: template.css, templateKey: template.key, category: template.category, userId: user?.id ?? null });
     const page = (await tx.query<{ id: string }>(
       `INSERT INTO landing_pages (name, slug, domain_id, design_id, template_key, seo_title, seo_description, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8) RETURNING id`,
-      [name, slug, input.domainId ?? null, designId, template.key, name, leadText(html), user?.id ?? null],
+      [name, slug, input.domainId ?? null, designId, template.key, template.seo?.title ?? name, template.seo?.description ?? leadText(html), user?.id ?? null],
     )).rows[0];
     await audit(user?.id, 'create', 'page', page.id, name, tx);
     return { id: page.id, formId };

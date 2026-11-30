@@ -2,7 +2,7 @@
 // inline SVG art, a form block where the page collects leads, and responsive breakpoints for tablet and mobile.
 import type { FormField, FormTemplate, PageTemplate, PageTemplateCategory, PageTemplateSummary } from '@/contracts/sites';
 import {
-  agenda, art, countdown, ctaBand, faq, features, fonts, footer, formSlot, heroArt, heroCenter, heroForm, kitCss, logos,
+  agenda, art, bookingButton, countdown, ctaBand, faq, features, fonts, footer, formSlot, heroArt, heroCenter, heroForm, kitCss, logos,
   pricing, speakers, split, stats, steps, testimonials, theme,
 } from './kit';
 import type { Theme } from './kit';
@@ -24,7 +24,7 @@ const consent = (text = 'Yes, send me updates and offers by email. I can unsubsc
 
 type Definition = {
   key: string; name: string; category: PageTemplateCategory; description: string; theme: Theme;
-  form?: FormTemplate; body: (t: Theme) => string; extraCss?: string;
+  form?: FormTemplate; body: (t: Theme) => string; extraCss?: string; seo?: { title: string; description: string };
 };
 
 const definitions: Definition[] = [
@@ -208,6 +208,79 @@ const definitions: Definition[] = [
       + split({ eyebrow: 'Key findings', title: 'The buying committee has changed', text: 'Finance and security now join earlier, and most buyers expect pricing on your website.', bullets: ['Self-serve research dominates early stages', 'Security reviews start before the demo', 'Transparent pricing wins shortlists'], art: art.report(t.accent, t.accentSoft) })
       + footer('Meridian Research'),
   },
+  // ── Bookings, funnels and commerce (SIT-19) ──
+  {
+    key: 'appointment-booking', name: 'Appointment booking', category: 'Bookings',
+    description: 'Clinic or practice page whose buttons open your OVELIO booking type, with treatments, steps and FAQ.',
+    theme: theme({ accent: '#0f766e', accentSoft: '#ccfbf1', alt: '#f0fdfa' }),
+    seo: { title: 'Book a physiotherapy appointment online | Harbour Physio', description: 'Choose a time that suits you and book a 45-minute physiotherapy assessment online in under a minute.' },
+    body: t => heroArt({ brand: 'Harbour Physio', links: ['Treatments', 'How it works', 'FAQ'], eyebrow: 'Same-week appointments', title: 'Book your physiotherapy assessment online', lead: 'Pick a time that suits you. Your physiotherapist will assess, explain and start treatment in the first session.', bullets: ['45-minute first assessment', 'Evening and Saturday slots', 'Reschedule from your confirmation email'], booking: 'Choose a time', actions: [{ label: 'See treatments', href: '#treatments', ghost: true }], art: art.calendar(t.accent, t.accentSoft) })
+      + features({ id: 'treatments', eyebrow: 'Treatments', title: 'Care for every stage of recovery', items: [{ icon: 'heart', title: 'Sports injuries', text: 'Sprains, strains and return-to-play plans.' }, { icon: 'shield', title: 'Back and neck pain', text: 'Hands-on treatment with a home programme.' }, { icon: 'bolt', title: 'Post-surgery rehab', text: 'Structured progress after joint replacement or repair.' }] })
+      + steps({ title: 'How it works', items: [{ title: 'Choose a time', text: 'Live availability from our clinicians’ calendars.' }, { title: 'Get a confirmation', text: 'Email confirmation and a reminder the day before.' }, { title: 'Start treatment', text: 'Assessment and first treatment in one visit.' }], alt: true })
+      + testimonials({ title: 'Patients say', items: [{ quote: 'Booked on my phone at 10pm and was seen the next morning.', name: 'Rachel Owen', role: 'Knee rehab' }, { quote: 'Clear explanation, real progress after two sessions.', name: 'Marcus Bell', role: 'Lower back pain' }] })
+      + faq([{ q: 'Do I need a referral?', a: 'No. You can book directly; we will write to your GP if you would like us to.' }, { q: 'Can I change my appointment?', a: 'Yes, use the link in your confirmation email to reschedule or cancel.' }, { q: 'Do you accept insurance?', a: 'We are recognised by most major health insurers.' }], true)
+      + ctaBand({ title: 'Ready to feel better?', lead: 'Appointments are released every morning.', label: 'Book an appointment', booking: true })
+      + footer('Harbour Physio'),
+  },
+  {
+    key: 'thank-you-next-steps', name: 'Thank-you and next steps', category: 'Bookings',
+    description: 'Funnel confirmation page that sets expectations, offers a call booking and links the next resources.',
+    theme: theme({ accent: '#4f46e5', accentSoft: '#e0e7ff' }),
+    seo: { title: 'Thank you — here is what happens next', description: 'Your request has been received. See the next steps and book a call at a time that suits you.' },
+    body: () => heroCenter({ brand: 'Brightline Studio', pill: 'Request received', title: 'Thank you — you are all set', lead: 'We have your details and a confirmation is on its way to your inbox. Here is what happens next.', body: `<div class="ovp-actions">${bookingButton('Book a call now')}<a class="ovp-btn ovp-btn-ghost" href="#next">What happens next</a></div>`, note: 'Prefer to wait? We will contact you within one working day.' })
+      + steps({ title: 'What happens next', items: [{ title: 'Check your inbox', text: 'Your confirmation includes a summary of what you asked for.' }, { title: 'A specialist reviews it', text: 'We match you with the right person on our team.' }, { title: 'We talk it through', text: 'A 20-minute call to agree scope, timing and budget.' }], alt: true })
+      + features({ eyebrow: 'While you wait', title: 'Useful reading', items: [{ icon: 'book', title: 'Client guide', text: 'How we run projects from kick-off to launch.' }, { icon: 'chart', title: 'Case studies', text: 'Results from teams like yours.' }, { icon: 'users', title: 'Meet the team', text: 'The people you will work with.' }] })
+      + footer('Brightline Studio'),
+  },
+  {
+    key: 'course-enrolment', name: 'Online course enrolment', category: 'Products',
+    description: 'Course sales page with modules, instructor credibility, pricing and an enrolment form.',
+    theme: theme({ headingFont: fonts.serif, accent: '#b45309', accentSoft: '#fef3c7', alt: '#fffbeb', headingWeight: 600 }),
+    seo: { title: 'Bookkeeping Foundations — 6-week online course', description: 'Learn practical bookkeeping in six weeks with video lessons, live clinics and a certificate of completion.' },
+    form: { name: 'Course enrolment', fields: [field.first(), field.last(), field.personalEmail(), field.select('cohort', 'Cohort', ['March cohort', 'May cohort', 'Self-paced'], true), field.select('experience', 'Your experience', ['New to bookkeeping', 'Some experience', 'Working in finance'])], settings: { submitLabel: 'Enrol now', successMessage: 'You are enrolled! Your welcome pack and first lesson are on their way.', tags: ['course-enrolment'], consent: consent('Send me course updates and related offers by email.') } },
+    body: t => heroForm({ brand: 'Ledger Academy', links: ['Modules', 'Pricing', 'FAQ'], eyebrow: '6-week online course', title: 'Bookkeeping Foundations', lead: 'Practical, plain-English lessons that take you from first invoice to month-end close.', bullets: ['24 short video lessons', 'Weekly live clinic', 'Certificate of completion'], formTitle: 'Enrol in the next cohort' })
+      + agenda({ id: 'modules', title: 'Modules', items: [{ time: 'Week 1', title: 'Double entry without the jargon', who: 'Ledgers, accounts and the trial balance' }, { time: 'Week 2', title: 'Sales, purchases and VAT', who: 'Invoices, bills and returns' }, { time: 'Week 3–4', title: 'Bank reconciliation', who: 'Matching, timing differences and errors' }, { time: 'Week 5–6', title: 'Month-end and reporting', who: 'Accruals, P&L and balance sheet' }] })
+      + split({ eyebrow: 'Your instructor', title: 'Taught by a practising accountant', text: 'Ana Ruiz has run small-business bookkeeping for 15 years and teaches what she uses every week.', art: art.webinar(t.accent, t.accentSoft), alt: true })
+      + pricing({ title: 'Choose how you learn', plans: [{ name: 'Self-paced', price: '£149', text: 'All lessons, lifetime access.', features: ['24 video lessons', 'Workbook and templates'], cta: 'Enrol' }, { name: 'Cohort', price: '£249', text: 'Learn with a group and a tutor.', features: ['Everything in Self-paced', 'Weekly live clinic', 'Marked assignments'], cta: 'Enrol', featured: true }] })
+      + faq([{ q: 'How much time does it take?', a: 'About three hours a week.' }, { q: 'Is there a refund policy?', a: 'Full refund within 14 days if the course is not for you.' }], true)
+      + footer('Ledger Academy'),
+  },
+  {
+    key: 'property-valuation', name: 'Property valuation request', category: 'Lead generation',
+    description: 'Estate agency valuation page with a qualifying form, local proof points and process steps.',
+    theme: theme({ accent: '#1e3a8a', accentSoft: '#dbeafe', alt: '#f8fafc' }),
+    seo: { title: 'Free property valuation | Oakridge Estates', description: 'Request a free, no-obligation valuation from a local agent who knows your street.' },
+    form: { name: 'Valuation request', fields: [field.first(), field.last(), field.phone(true), field.personalEmail(), { key: 'postcode', label: 'Property postcode', type: 'text', required: true, mapsTo: 'none', width: 'half' }, field.select('property_type', 'Property type', ['Flat', 'Terraced', 'Semi-detached', 'Detached', 'Other'], true), field.select('timeline', 'When are you thinking of moving?', ['As soon as possible', 'In 3–6 months', 'In 6–12 months', 'Just curious'], true)], settings: { submitLabel: 'Request my valuation', successMessage: 'Thank you. Your local valuer will call within one working day to arrange a visit.', tags: ['valuation-request'], consent: consent('Keep me updated about the local property market by email.') } },
+    body: t => heroForm({ brand: 'Oakridge Estates', links: ['Sell', 'Let', 'About'], eyebrow: 'Free, no-obligation valuation', title: 'What is your home worth today?', lead: 'A local valuer who knows your street will visit, then give you a written valuation and a plan to sell.', bullets: ['Written valuation within 48 hours', 'Recent sales on your street', 'No fees unless you sell'], formTitle: 'Book your free valuation' })
+      + stats([{ value: '1,240', label: 'homes sold last year' }, { value: '98%', label: 'of asking price achieved' }, { value: '31 days', label: 'average time to offer' }], true)
+      + steps({ title: 'How a valuation works', items: [{ title: 'Request', text: 'Tell us about the property in two minutes.' }, { title: 'Visit', text: 'A 30-minute visit at a time that suits you.' }, { title: 'Valuation', text: 'Written report with pricing advice and comparable sales.' }] })
+      + split({ eyebrow: 'Local knowledge', title: 'Priced on evidence, not guesswork', text: 'We compare recent sales, current competition and buyer demand on your street.', art: art.report(t.accent, t.accentSoft), alt: true })
+      + footer('Oakridge Estates'),
+  },
+  {
+    key: 'software-download', name: 'Free trial and download', category: 'Products',
+    description: 'Desktop software download page with platform choice, feature highlights and system requirements.',
+    theme: theme({ accent: '#7c3aed', accentSoft: '#ede9fe', heroBg: 'linear-gradient(180deg, #1e1b4b 0%, #312e81 100%)', heroInk: '#ffffff', heroMuted: '#c7d2fe' }),
+    seo: { title: 'Download Framewise — free 30-day trial', description: 'Download Framewise for macOS or Windows and try every feature free for 30 days. No card required.' },
+    form: { name: 'Trial download', fields: [field.first(), field.email(), field.select('platform', 'Platform', ['macOS', 'Windows'], true), field.role()], settings: { submitLabel: 'Email me the download link', successMessage: 'Your download link and licence key are on their way to your inbox.', tags: ['trial-download'], consent: consent() } },
+    body: t => heroForm({ brand: 'Framewise', links: ['Features', 'Requirements', 'Pricing'], eyebrow: 'Free 30-day trial · no card needed', title: 'Edit video at the speed of thought', lead: 'Framewise is a fast, focused editor for creators and marketing teams. Try every feature free for 30 days.', bullets: ['macOS 13+ and Windows 11', 'Full features during the trial', 'Projects stay yours after the trial'], formTitle: 'Get your download link' })
+      + features({ eyebrow: 'Features', title: 'Built for short-form content', items: [{ icon: 'bolt', title: 'Instant previews', text: 'Real-time playback even on 4K timelines.' }, { icon: 'chart', title: 'Auto captions', text: 'Accurate captions in 30 languages.' }, { icon: 'users', title: 'Team libraries', text: 'Share brand assets and templates.' }] })
+      + split({ id: 'requirements', eyebrow: 'System requirements', title: 'Runs on the laptop you already have', text: 'Apple silicon or Intel Core i5, 8 GB RAM and 4 GB of disk space.', bullets: ['macOS 13 Ventura or newer', 'Windows 11 64-bit', 'GPU acceleration where available'], art: art.product(t.accent, t.accentSoft), alt: true })
+      + faq([{ q: 'What happens after 30 days?', a: 'Choose a plan to keep editing. Your projects stay on your computer either way.' }, { q: 'Do I need a card to start?', a: 'No. We only ask for an email address to send your licence key.' }])
+      + footer('Framewise'),
+  },
+  {
+    key: 'venue-reservation', name: 'Venue and private dining reservation', category: 'Events',
+    description: 'Restaurant or venue page for private dining and event enquiries with menus, spaces and a reservation form.',
+    theme: theme({ headingFont: fonts.serif, accent: '#9f1239', accentSoft: '#ffe4e6', alt: '#fdf8f6', headingWeight: 600 }),
+    seo: { title: 'Private dining and events | The Larder Room', description: 'Reserve a private dining room for 8 to 60 guests, with seasonal set menus and a dedicated host.' },
+    form: { name: 'Event reservation enquiry', fields: [field.first(), field.last(), field.personalEmail(), field.phone(true), { key: 'event_date', label: 'Preferred date', type: 'date', required: true, mapsTo: 'none', width: 'half' }, field.select('guests', 'Number of guests', ['8–12', '13–24', '25–40', '41–60'], true), field.select('occasion', 'Occasion', ['Birthday', 'Business dinner', 'Wedding or engagement', 'Other'], true), field.message('Anything we should know?')], settings: { submitLabel: 'Check availability', successMessage: 'Thank you. Our events host will confirm availability and menus within 24 hours.', tags: ['private-dining'], consent: consent('Send me seasonal menus and event news by email.') } },
+    body: t => heroArt({ brand: 'The Larder Room', links: ['Spaces', 'Menus', 'Enquire'], eyebrow: 'Private dining · 8 to 60 guests', title: 'Gather around a table worth remembering', lead: 'Seasonal set menus, a dedicated host and rooms that feel like your own.', actions: [{ label: 'Check availability', href: '#enquire' }, { label: 'See the spaces', href: '#spaces', ghost: true }], art: art.stage(t.accent, t.accentSoft) })
+      + features({ id: 'spaces', eyebrow: 'Spaces', title: 'Three rooms, one kitchen', items: [{ icon: 'users', title: 'The Snug', text: 'Up to 12 guests around one table.' }, { icon: 'heart', title: 'The Garden Room', text: 'Up to 24 guests with terrace access.' }, { icon: 'star', title: 'The Hall', text: 'Up to 60 guests for dinners and receptions.' }] })
+      + pricing({ title: 'Set menus', lead: 'Per guest, with dietary requirements catered for.', plans: [{ name: 'Supper', price: '£45', text: 'Three courses, sharing sides.', features: ['Seasonal starter', 'Main and sides', 'Dessert'], cta: 'Enquire' }, { name: 'Feast', price: '£65', text: 'Five courses and canapés.', features: ['Canapés on arrival', 'Five-course menu', 'Coffee and petits fours'], cta: 'Enquire', featured: true }], alt: true })
+      + `<section class="ovp-section" id="enquire"><div class="ovp-wrap ovp-row"><div><h2 class="ovp-h2">Check availability</h2><p class="ovp-text">Tell us about your event and our host will reply within 24 hours with dates and menus.</p></div><div class="ovp-form-card">${formSlot()}</div></div></section>`
+      + footer('The Larder Room'),
+  },
 ];
 
 export const blankTemplate: PageTemplate = {
@@ -220,7 +293,7 @@ export const blankTemplate: PageTemplate = {
 export const pageTemplates: PageTemplate[] = definitions.map(item => ({
   key: item.key, name: item.name, category: item.category, description: item.description,
   palette: [item.theme.accent, item.theme.heroInk === '#ffffff' ? item.theme.ink : item.theme.alt, item.theme.bg],
-  hasForm: Boolean(item.form), form: item.form, source: 'curated' as const,
+  hasForm: Boolean(item.form), form: item.form, source: 'curated' as const, seo: item.seo,
   html: item.body(item.theme), css: kitCss(item.theme) + (item.extraCss ?? ''),
 }));
 

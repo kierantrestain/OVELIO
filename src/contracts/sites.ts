@@ -9,7 +9,7 @@ export type FunnelStatus = 'draft' | 'active' | 'archived';
 export type DomainStatus = 'pending' | 'verified' | 'failed';
 
 export const pageTemplateCategories = [
-  'Lead generation', 'Services', 'Events', 'Webinars', 'Products', 'Waitlists', 'Lead magnets',
+  'Lead generation', 'Services', 'Bookings', 'Events', 'Webinars', 'Products', 'Waitlists', 'Lead magnets',
 ] as const;
 export type PageTemplateCategory = (typeof pageTemplateCategories)[number];
 
@@ -29,7 +29,8 @@ export type PageTemplateSummary = {
 export const templateIndustries = ['SaaS', 'Agency', 'E-commerce', 'Events', 'Professional services'] as const;
 export type TemplateIndustry = (typeof templateIndustries)[number];
 
-export type PageTemplate = PageTemplateSummary & { html: string; css: string; form?: FormTemplate };
+/** `seo` is the search title and description a page made from the template starts with. */
+export type PageTemplate = PageTemplateSummary & { html: string; css: string; form?: FormTemplate; seo?: { title: string; description: string } };
 
 /** The form a template suggests; created and bound to the page's form block when a page is made from the template. */
 export type FormTemplate = { name: string; fields: FormField[]; settings: Partial<FormSettings> };

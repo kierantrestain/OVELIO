@@ -153,6 +153,9 @@ export function nav(brand: string, links: string[], cta?: { label: string; href:
 /** The form block: the published page renders the bound OVELIO form inside it. */
 export const formSlot = (formId = '') => `<div class="ovp-form-slot" data-ovelio-form="${formId}"></div>`;
 
+/** The native booking button (SIT-17): unbound in templates; the builder binds it to a booking type before publishing. */
+export const bookingButton = (label: string, ghost = false) => `<a class="ovp-btn${ghost ? ' ovp-btn-ghost' : ''}" data-ovelio-booking="">${esc(label)}</a>`;
+
 export const checks = (items: string[]) => `<ul class="ovp-checks">${items.map(item => `<li><span class="ovp-check">✓</span><span>${esc(item)}</span></li>`).join('')}</ul>`;
 
 export function heroForm(input: { brand: string; links?: string[]; eyebrow: string; title: string; lead: string; bullets?: string[]; formTitle: string; formNote?: string; extra?: string }) {
@@ -163,10 +166,10 @@ export function heroForm(input: { brand: string; links?: string[]; eyebrow: stri
     + `</div></section>`;
 }
 
-export function heroArt(input: { brand: string; links?: string[]; cta?: { label: string; href: string }; eyebrow: string; title: string; lead: string; actions: { label: string; href: string; ghost?: boolean }[]; art: string; note?: string }) {
+export function heroArt(input: { brand: string; links?: string[]; cta?: { label: string; href: string }; eyebrow: string; title: string; lead: string; actions: { label: string; href: string; ghost?: boolean }[]; art: string; note?: string; booking?: string; bullets?: string[] }) {
   return `<section class="ovp-hero" id="top">${nav(input.brand, input.links ?? [], input.cta)}<div class="ovp-wrap ovp-hero-grid"><div>`
-    + `<span class="ovp-eyebrow">${esc(input.eyebrow)}</span><h1 class="ovp-h1">${esc(input.title)}</h1><p class="ovp-lead">${esc(input.lead)}</p>`
-    + `<div class="ovp-actions">${input.actions.map(action => `<a class="ovp-btn${action.ghost ? ' ovp-btn-ghost' : ''}" href="${action.href}">${esc(action.label)}</a>`).join('')}</div>`
+    + `<span class="ovp-eyebrow">${esc(input.eyebrow)}</span><h1 class="ovp-h1">${esc(input.title)}</h1><p class="ovp-lead">${esc(input.lead)}</p>${input.bullets ? checks(input.bullets) : ''}`
+    + `<div class="ovp-actions">${input.booking ? bookingButton(input.booking) : ''}${input.actions.map(action => `<a class="ovp-btn${action.ghost ? ' ovp-btn-ghost' : ''}" href="${action.href}">${esc(action.label)}</a>`).join('')}</div>`
     + `${input.note ? `<p class="ovp-small" style="margin-top:16px">${esc(input.note)}</p>` : ''}</div><div class="ovp-media">${input.art}</div></div></section>`;
 }
 
@@ -237,8 +240,8 @@ export function steps(input: { title: string; items: { title: string; text: stri
     + `<div class="ovp-grid-${input.items.length}">${input.items.map((item, index) => `<div><div class="ovp-step-num">${index + 1}</div><h3 class="ovp-h3">${esc(item.title)}</h3><p class="ovp-text">${esc(item.text)}</p></div>`).join('')}</div></div></section>`;
 }
 
-export function agenda(input: { title: string; items: { time: string; title: string; who: string }[]; alt?: boolean }) {
-  return `<section class="ovp-section${input.alt ? ' ovp-alt' : ''}" id="agenda"><div class="ovp-wrap"><div class="ovp-head"><h2 class="ovp-h2">${esc(input.title)}</h2></div><div class="ovp-agenda">`
+export function agenda(input: { id?: string; title: string; items: { time: string; title: string; who: string }[]; alt?: boolean }) {
+  return `<section class="ovp-section${input.alt ? ' ovp-alt' : ''}" id="${input.id ?? 'agenda'}"><div class="ovp-wrap"><div class="ovp-head"><h2 class="ovp-h2">${esc(input.title)}</h2></div><div class="ovp-agenda">`
     + input.items.map(item => `<div class="ovp-agenda-row"><div class="ovp-time">${esc(item.time)}</div><div><div class="ovp-name">${esc(item.title)}</div><div class="ovp-role">${esc(item.who)}</div></div></div>`).join('')
     + `</div></div></section>`;
 }
@@ -259,9 +262,10 @@ export function split(input: { id?: string; eyebrow?: string; title: string; tex
   return `<section class="ovp-section${input.alt ? ' ovp-alt' : ''}" id="${input.id ?? 'details'}"><div class="ovp-wrap ovp-row">${input.reverse ? media + copy : copy + media}</div></section>`;
 }
 
-export function ctaBand(input: { title: string; lead: string; label: string; href?: string; withForm?: boolean }) {
+export function ctaBand(input: { title: string; lead: string; label: string; href?: string; withForm?: boolean; booking?: boolean }) {
+  const action = input.booking ? bookingButton(input.label) : `<a class="ovp-btn" href="${input.href ?? '#register'}">${esc(input.label)}</a>`;
   return `<section class="ovp-section" id="cta"><div class="ovp-wrap"><div class="ovp-cta"><h2 class="ovp-h2">${esc(input.title)}</h2><p class="ovp-lead">${esc(input.lead)}</p>`
-    + (input.withForm ? `<div class="ovp-form-card" style="max-width:520px;margin:0 auto;text-align:left">${formSlot()}</div>` : `<div class="ovp-actions"><a class="ovp-btn" href="${input.href ?? '#register'}">${esc(input.label)}</a></div>`)
+    + (input.withForm ? `<div class="ovp-form-card" style="max-width:520px;margin:0 auto;text-align:left">${formSlot()}</div>` : `<div class="ovp-actions">${action}</div>`)
     + `</div></div></section>`;
 }
 
