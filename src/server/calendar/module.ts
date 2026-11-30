@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { User } from '@/contracts';
-import type { BookingType, CalendarOverview, ConsoleAppointment } from '@/contracts/calendar';
+import type { BookingType, CalendarConflict, CalendarConflictKind, CalendarOverview, CalendarProvider, ConsoleAppointment } from '@/contracts/calendar';
 import { AppError } from '../config';
 import { db, transaction } from '../db';
 import { json, readBody } from '../http';
@@ -12,6 +12,8 @@ import { calendarConnectionEndpoints } from './connections';
 import { APPOINTMENT_MIRROR, runAppointmentMirror } from './mirror';
 import { APPOINTMENT_MAIL, bookingSlug, runAppointmentMail, setStatus, toAppointment } from './booking';
 import type { AppointmentRow, BookingRow } from './booking';
+import { runCalendarSync } from './sync';
+import { CALENDAR_SYNC } from './sync-state';
 
 const uuid = z.uuid();
 const typeInput = z.object({
@@ -22,7 +24,7 @@ const typeInput = z.object({
 });
 
 type BookingTypeRow = BookingRow & { host_ids: string[] };
-type MeetingRow = AppointmentRow & { host_name: string };
+type MeetingRow = AppointmentRow & { host_name: string; external_conflict: boolean };
 const activeHost = "u.disabled_at IS NULL AND u.role IN ('admin', 'marketer')";
 const typesSelect = `SELECT t.*, ARRAY(SELECT th.host_id FROM calendar_type_hosts th WHERE th.booking_type_id = t.id ORDER BY th.host_id) AS host_ids
   FROM calendar_booking_types t`;
@@ -34,7 +36,8 @@ function toType(row: BookingTypeRow, user: User): BookingType {
 
 function toMeeting(row: MeetingRow): ConsoleAppointment {
   return { ...toAppointment(row), hostId: row.host_id, hostName: row.host_name, guestName: row.guest_name, guestEmail: row.guest_email,
-    contactId: Number(row.contact_id), dealId: row.deal_id, hasStarted: row.starts_at.getTime() <= Date.now() };
+    contactId: Number(row.contact_id), dealId: row.deal_id, hasStarted: row.starts_at.getTime() <= Date.now(),
+    externalConflict: row.external_conflict };
 }
 
 async function overview(user: User): Promise<CalendarOverview> {
@@ -44,7 +47,9 @@ async function overview(user: User): Promise<CalendarOverview> {
       EXISTS (SELECT 1 FROM calendar_type_hosts th WHERE th.booking_type_id = t.id AND th.host_id = $1) ORDER BY lower(t.name)`, [user.id, admin]),
     db.query<{ time_zone: string; weekly_windows: CalendarOverview['availability']['windows'] }>('SELECT * FROM calendar_hosts WHERE user_id = $1', [user.id]),
     db.query<MeetingRow>(
-      `SELECT a.*, u.name AS host_name FROM calendar_appointments a JOIN users u ON u.id = a.host_id
+      `SELECT a.*, u.name AS host_name, EXISTS (SELECT 1 FROM calendar_conflicts k
+         WHERE k.appointment_id = a.id AND k.reviewed_at IS NULL) AS external_conflict
+       FROM calendar_appointments a JOIN users u ON u.id = a.host_id
        JOIN calendar_booking_types t ON t.id = a.booking_type_id
        WHERE ($2 OR a.host_id = $1 OR t.owner_id = $1) AND a.starts_at >= now() - interval '30 days'
        ORDER BY CASE WHEN a.starts_at >= now() THEN 0 ELSE 1 END, abs(extract(epoch FROM (a.starts_at - now()))) LIMIT 200`, [user.id, admin]),
@@ -108,6 +113,18 @@ async function updateMeeting(user: User, id: string, input: z.infer<typeof meeti
   });
 }
 
+type ConflictRow = { id: string; appointment_id: string; title: string; starts_at: Date; provider: CalendarProvider; kind: CalendarConflictKind; detected_at: Date };
+
+/** Open differences detected in the host's own connected calendars. */
+async function openConflicts(user: User): Promise<{ items: CalendarConflict[] }> {
+  const { rows } = await db.query<ConflictRow>(
+    `SELECT k.id, k.appointment_id, a.title, a.starts_at, k.provider, k.kind, k.detected_at FROM calendar_conflicts k
+     JOIN calendar_appointments a ON a.id = k.appointment_id
+     WHERE k.host_id = $1 AND k.reviewed_at IS NULL ORDER BY k.detected_at DESC LIMIT 100`, [user.id]);
+  return { items: rows.map(row => ({ id: row.id, appointmentId: row.appointment_id, title: row.title, startsAt: row.starts_at.toISOString(),
+    provider: row.provider, kind: row.kind, detectedAt: row.detected_at.toISOString() })) };
+}
+
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const icsDate = (date: Date) => date.toISOString().replace(/[:-]|\.\d{3}/g, '');
 const icsEscape = (value: string) => value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/([,;])/g, '\\$1');
@@ -158,6 +175,13 @@ export const calendarModule: LaneModule = {
       saveType(user, await readBody(request, typeInput), uuid.parse(params[0])), 'marketer'),
     route('PATCH', /^calendar\/appointments\/([a-f0-9-]{36})$/, async ({ request, params, user }) =>
       updateMeeting(user, uuid.parse(params[0]), await readBody(request, meetingInput)), 'marketer'),
+    route('GET', /^calendar\/conflicts$/, async ({ user }) => openConflicts(user), 'marketer'),
+    route('POST', /^calendar\/conflicts\/([a-f0-9-]{36})\/review$/, async ({ params, user }) => {
+      const { rowCount } = await db.query('UPDATE calendar_conflicts SET reviewed_at = now() WHERE id = $1 AND host_id = $2 AND reviewed_at IS NULL',
+        [uuid.parse(params[0]), user.id]);
+      if (!rowCount) throw new AppError(404, 'That calendar conflict was not found.');
+      return new Response(null, { status: 204 });
+    }, 'marketer'),
     route('POST', /^calendar\/feed$/, async ({ user }) => {
       const token = randomBytes(24).toString('base64url');
       await db.query(`INSERT INTO calendar_feeds (owner_id, token_hash) VALUES ($1,$2)
@@ -169,7 +193,7 @@ export const calendarModule: LaneModule = {
       return new Response(null, { status: 204 });
     }, 'marketer'),
   ],
-  jobHandlers: { [APPOINTMENT_MAIL]: runAppointmentMail, [APPOINTMENT_MIRROR]: runAppointmentMirror },
+  jobHandlers: { [APPOINTMENT_MAIL]: runAppointmentMail, [APPOINTMENT_MIRROR]: runAppointmentMirror, [CALENDAR_SYNC]: runCalendarSync },
   async onPlatformEvent() {},
   async search(query, user) {
     if (user.role === 'analyst') return [];
