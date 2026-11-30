@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { CalendarConnection, CalendarProvider } from '@/contracts/calendar';
+import type { CalendarConnection, CalendarProvider, CalendarSyncStatus } from '@/contracts/calendar';
 import { AppError, appOrigin } from '../config';
 import { decryptToken, encryptionKey, encryptToken, pkcePair } from '../crm/mailboxes';
 import { db, transaction } from '../db';
@@ -8,6 +8,7 @@ import { isDevPreviewMode, requestOrigin } from '../dev-preview';
 import { route } from '../routes/shared';
 import { calendarProvider, calendarProviderConfig, calendarProviderRequest, calendarToken, hasCalendarWriteScope, primaryCalendar, providerBusy, providerNeedsRefresh } from './providers';
 import type { BusyInterval } from './providers';
+import { cachedBusy, ensureCalendarSync, resetCalendarSync, scheduleCalendarSync, stopCalendarSync } from './sync-state';
 
 type Connection = {
   user_id: string;
@@ -32,9 +33,15 @@ function canConnect(provider: CalendarProvider) {
   return Boolean(!isDevPreviewMode() && process.env.APP_ORIGIN && clientId && clientSecret && encryptionKey());
 }
 
+type SyncRow = { sync_status: CalendarSyncStatus['state'] | null; sync_current: boolean; last_synced_at: Date | null; sync_error: string | null };
+
 export async function calendarConnections(userId: string): Promise<CalendarConnection[]> {
-  const { rows } = await db.query<Pick<Connection, 'provider' | 'health' | 'mirror_target'>>(
-    'SELECT provider, health, mirror_target FROM calendar_connections WHERE user_id = $1', [userId]);
+  const { rows } = await db.query<Pick<Connection, 'user_id' | 'provider' | 'revision' | 'health' | 'mirror_target'> & SyncRow>(
+    `SELECT c.user_id, c.provider, c.revision, c.health, c.mirror_target, s.status AS sync_status,
+       s.connection_revision = c.revision AS sync_current, s.last_synced_at, s.error AS sync_error
+     FROM calendar_connections c LEFT JOIN calendar_sync_state s ON s.user_id = c.user_id AND s.provider = c.provider
+     WHERE c.user_id = $1`, [userId]);
+  await ensureCalendarSync(rows.filter(row => !row.sync_status));
   return calendarProvider.options.map(provider => {
     const configured = canConnect(provider);
     const existing = rows.find(row => row.provider === provider);
@@ -42,6 +49,11 @@ export async function calendarConnections(userId: string): Promise<CalendarConne
       provider, label: calendarProviderConfig(provider).label, configured,
       status: existing ? configured ? existing.health : 'unavailable' : 'disconnected',
       mirrorEnabled: Boolean(existing?.mirror_target),
+      sync: existing ? {
+        state: existing.sync_status && existing.sync_current ? existing.sync_status : 'pending',
+        lastSyncedAt: existing.sync_current && existing.last_synced_at ? existing.last_synced_at.toISOString() : null,
+        error: existing.sync_current ? existing.sync_error : null,
+      } : null,
     };
   });
 }
@@ -111,14 +123,16 @@ async function completeConnection(request: Request, query: URLSearchParams, user
            AND s.token_hash = q.session_hash AND s.user_id = q.user_id AND s.expires_at > now()
            AND u.id = q.user_id AND u.disabled_at IS NULL AND u.role IN ('marketer', 'admin')`, [userId, provider, key]);
       if (!rowCount) return false;
-      await client.query(
+      const { rows: [saved] } = await client.query<Pick<Connection, 'revision'>>(
         `INSERT INTO calendar_connections (user_id, provider, calendar_ref, access_token_enc, refresh_token_enc, access_expires_at, mirror_target)
          VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (user_id, provider) DO UPDATE SET
            revision = gen_random_uuid(), calendar_ref = EXCLUDED.calendar_ref, access_token_enc = EXCLUDED.access_token_enc,
            refresh_token_enc = EXCLUDED.refresh_token_enc, access_expires_at = EXCLUDED.access_expires_at, health = 'connected',
-           mirror_target = EXCLUDED.mirror_target`,
+           mirror_target = EXCLUDED.mirror_target RETURNING revision`,
         [userId, provider, calendar.ref, accessToken, refreshToken, new Date(checkedAt + token.expires_in * 1000), target],
       );
+      await resetCalendarSync(client, userId, provider, saved.revision);
+      await scheduleCalendarSync(client, userId, provider);
       return true;
     });
   } catch {
@@ -137,8 +151,10 @@ export const calendarConnectionEndpoints = [
     await transaction(async client => {
       await client.query('SELECT user_id FROM calendar_hosts WHERE user_id = $1 FOR UPDATE', [user.id]);
       await client.query('DELETE FROM calendar_oauth_requests WHERE user_id = $1 AND provider = $2 AND mirror_requested', [user.id, provider]);
-      await client.query(`UPDATE calendar_connections SET mirror_target = NULL, revision = gen_random_uuid()
-        WHERE user_id = $1 AND provider = $2 AND mirror_target IS NOT NULL`, [user.id, provider]);
+      const { rows: [changed] } = await client.query<Pick<Connection, 'revision'>>(`UPDATE calendar_connections
+        SET mirror_target = NULL, revision = gen_random_uuid()
+        WHERE user_id = $1 AND provider = $2 AND mirror_target IS NOT NULL RETURNING revision`, [user.id, provider]);
+      if (changed && await resetCalendarSync(client, user.id, provider, changed.revision)) await scheduleCalendarSync(client, user.id, provider);
     });
     return new Response(null, { status: 204 });
   }, 'marketer'),
@@ -154,7 +170,9 @@ export const calendarConnectionEndpoints = [
     await transaction(async client => {
       await client.query('SELECT user_id FROM calendar_hosts WHERE user_id = $1 FOR UPDATE', [user.id]);
       await client.query('DELETE FROM calendar_oauth_requests WHERE user_id = $1 AND provider = $2', [user.id, provider]);
+      // The checkpoint and busy cache cascade with the connection.
       await client.query('DELETE FROM calendar_connections WHERE user_id = $1 AND provider = $2', [user.id, provider]);
+      await stopCalendarSync(client, user.id, provider);
     });
     return new Response(null, { status: 204 });
   }, 'marketer'),
@@ -201,6 +219,22 @@ async function withCalendarAccess<T>(row: Connection, action: (access: string) =
   }
 }
 
+export class CalendarSyncStopped extends Error {}
+export type SyncTarget = { userId: string; provider: CalendarProvider; revision: string };
+
+/** Reads provider changes only while the same connection revision belongs to an active host. */
+export async function calendarSyncRequest(target: SyncTarget, url: string, init: RequestInit = {}) {
+  const { rows: [row] } = await db.query<Connection>(`SELECT c.* FROM calendar_connections c JOIN users u ON u.id = c.user_id
+    WHERE c.user_id = $1 AND c.provider = $2 AND c.revision = $3 AND u.disabled_at IS NULL AND u.role IN ('marketer', 'admin')`,
+  [target.userId, target.provider, target.revision]);
+  if (!row) throw new CalendarSyncStopped();
+  return withCalendarAccess(row, access => {
+    const headers = new Headers(init.headers);
+    headers.set('Authorization', 'Bearer ' + access);
+    return calendarProviderRequest(url, { ...init, headers });
+  });
+}
+
 export type MirrorDestination = { hostId: string; provider: CalendarProvider; target: string };
 export class CalendarMirrorRevoked extends Error {}
 
@@ -239,10 +273,16 @@ export async function currentCalendarRevisions(client: Sql, hostIds: string[]) {
   return groupRevisions(rows);
 }
 
+/** Uses a fresh incremental cache where one exists and asks the provider directly otherwise. */
 export async function checkCalendars(hostIds: string[], from: number, until: number) {
-  const { rows } = await db.query<Connection>(
-    'SELECT * FROM calendar_connections WHERE user_id = ANY($1::uuid[])', [hostIds]);
-  const results = new Map(await Promise.all(rows.map(async row => [row.revision, await checkConnection(row, from, until)] as const)));
+  const { rows } = await db.query<Connection & { tracked: boolean }>(
+    `SELECT c.*, EXISTS (SELECT 1 FROM calendar_sync_state s WHERE s.user_id = c.user_id AND s.provider = c.provider) AS tracked
+     FROM calendar_connections c WHERE c.user_id = ANY($1::uuid[])`, [hostIds]);
+  const untracked = rows.filter(row => !row.tracked);
+  if (untracked.length) await ensureCalendarSync(untracked);
+  const cached = await cachedBusy(rows.map(row => row.revision), from, until);
+  const results = new Map(await Promise.all(rows.map(async row =>
+    [row.revision, cached.get(row.revision) ?? await checkConnection(row, from, until)] as const)));
   const revisions = groupRevisions(rows);
   const observedAt = Date.now();
   function isFree(host: string, startsAt: number, blockedUntil: number, current = revisions) {

@@ -26,6 +26,8 @@ export type ConsoleAppointment = Appointment & {
   contactId: number;
   dealId: string | null;
   hasStarted: boolean;
+  /** An open conflict detected in a connected provider calendar. OVELIO never resolves it automatically. */
+  externalConflict: boolean;
 };
 export type PublicBooking = {
   name: string;
@@ -58,4 +60,23 @@ export type CalendarConnection = {
   configured: boolean;
   status: 'disconnected' | 'connected' | 'unavailable';
   mirrorEnabled: boolean;
+  /** Incremental change tracking for a stored connection. */
+  sync: CalendarSyncStatus | null;
+};
+export type CalendarSyncStatus = { state: 'pending' | 'synced' | 'error'; lastSyncedAt: string | null; error: string | null };
+
+export type CalendarConflictKind = 'copy_removed' | 'copy_moved' | 'overlap';
+export type CalendarConflict = {
+  id: string;
+  appointmentId: string;
+  title: string;
+  startsAt: string;
+  provider: CalendarProvider;
+  kind: CalendarConflictKind;
+  detectedAt: string;
+};
+export const calendarConflictLabels: Record<CalendarConflictKind, string> = {
+  copy_removed: 'Provider copy deleted',
+  copy_moved: 'Provider copy moved',
+  overlap: 'Overlapping provider event',
 };
