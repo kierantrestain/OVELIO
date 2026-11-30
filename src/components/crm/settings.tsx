@@ -38,6 +38,7 @@ import type { Member, RecordOption } from './common';
 import { InboxTeamPanel, SavedReplyPicker } from './inbox-team';
 import { MailboxRouting } from './inbox-routing';
 import { InboxResponseReportPanel } from './inbox-response-report';
+import { LiveChatInbox } from './live-chat';
 
 /* ── Pipelines ────────────────────────────────────────────────────────── */
 
@@ -705,8 +706,9 @@ function MailboxThreads({ query, unreadOnly, status, assignment, focusFilter }: 
   </>;
 }
 
-export function SalesInbox() {
-  const [view, setView] = useState('conversations');
+/** `chatId` opens a live chat directly, as linked from chat notifications. */
+export function SalesInbox({ chatId }: { chatId?: string }) {
+  const [view, setView] = useState(chatId ? 'chat' : 'conversations');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -717,7 +719,7 @@ export function SalesInbox() {
     <PageHeader title="Inbox" description="Review synced mailbox conversations and email activity recorded in CRM."
       actions={<Button label="Mailbox settings" href="/settings/mailboxes" icon={<Inbox size={15} />} />} />
     <Panel>
-      <Toolbar end={view !== 'response' ? <form className="ov-crm-inbox-search" role="search" onSubmit={event => { event.preventDefault(); setQuery(search.trim()); }}>
+      <Toolbar end={view !== 'response' && view !== 'chat' ? <form className="ov-crm-inbox-search" role="search" onSubmit={event => { event.preventDefault(); setQuery(search.trim()); }}>
         <TextInput label="Search email" isLabelHidden type="search" startIcon="search" placeholder="Subject, address or snippet" width="100%"
           hasClear value={search} onChange={value => { setSearch(value.slice(0, 200)); if (!value) setQuery(''); }} />
         <Button type="submit" label="Search" />
@@ -726,6 +728,7 @@ export function SalesInbox() {
           <SegmentedControlItem value="conversations" label="Threads" />
           <SegmentedControlItem value="activity" label="Activity" />
           <SegmentedControlItem value="response" label="Response" />
+          <SegmentedControlItem value="chat" label="Live chat" />
         </SegmentedControl>
         {view === 'conversations' ? <Switch label="Unread only" value={unreadOnly} onChange={setUnreadOnly} ref={unreadFilter} /> : null}
       </Toolbar>
@@ -738,7 +741,7 @@ export function SalesInbox() {
         </div>
         <MailboxThreads key={JSON.stringify([unreadOnly, query, status, assignment])} query={query} unreadOnly={unreadOnly}
           status={status} assignment={assignment} focusFilter={() => unreadFilter.current?.focus()} />
-      </> : view === 'activity' ? <ContactEmailActivity query={query} /> : null}
+      </> : view === 'activity' ? <ContactEmailActivity query={query} /> : view === 'chat' ? <LiveChatInbox initialChat={chatId} /> : null}
     </Panel>
     {view === 'response' ? <InboxResponseReportPanel /> : null}
   </div>;
