@@ -1,12 +1,12 @@
 // Console endpoints for lane 4 under /api/console/journeys/ (docs/rebuild/TRACKER.md §3).
 import { z } from 'zod';
-import { enrolmentStatuses, flowNodeTypes, flowStatuses, flowTemplates, flowTriggerTypes } from '@/contracts/journeys';
+import { enrolmentStatuses, flowHandles, flowNodeTypes, flowStatuses, flowTemplates, flowTriggerTypes } from '@/contracts/journeys';
 import { db } from '../db';
 import { json } from '../http';
 import { searchContacts } from '../directory';
 import { route } from '../routes/shared';
 import type { Context, Entry } from '../routes/shared';
-import { dryRun, exitEnrolment, retryEnrolment } from './engine';
+import { automationSettings, dryRun, exitEnrolment, replayEnrolment, replayFailed, saveAutomationSettings } from './engine';
 import {
   createFlow, deleteFlow, duplicateFlow, enrolContacts, getEnrolment, getFlow, getVersion, listEnrolments, listFlows, publishFlow,
   restoreVersion, rollbackFlow, setFlowStatus, updateFlow,
@@ -23,7 +23,8 @@ export async function body<T extends z.ZodType>(request: Request, schema: T): Pr
 }
 
 const text = (max: number) => z.string().trim().max(max);
-const handle = z.enum(['next', 'yes', 'no', 'a', 'b']);
+const handle = z.enum(flowHandles);
+const replayVersion = z.object({ version: z.enum(['original', 'latest']).default('original') });
 const graph = z.object({
   nodes: z.array(z.object({
     id: z.string().trim().min(1).max(60),
@@ -46,6 +47,8 @@ const flowInput = z.object({
   triggers: z.array(trigger).max(10).optional(),
   reentry: z.enum(['once', 'every_time']).optional(),
   graph: graph.optional(),
+  dailyEnrolmentCap: z.number().int().min(1).max(1_000_000).nullable().optional(),
+  capAction: z.enum(['wait', 'skip']).optional(),
 });
 
 const flowId = (context: Context) => context.params[0];
@@ -103,9 +106,26 @@ export const journeyEndpoints: Entry[] = [
   })),
   route('GET', pattern('enrolments/:id'), async context => getEnrolment(context.params[0])),
   route('POST', pattern('enrolments/:id/retry'), async context => {
-    await retryEnrolment(context.params[0]);
+    await replayEnrolment(context.params[0], { id: context.user.id, name: context.user.name });
     return getEnrolment(context.params[0]);
   }, 'marketer'),
+  route('POST', pattern('enrolments/:id/replay'), async ({ request, params, user }) => {
+    const input = await body(request, replayVersion);
+    await replayEnrolment(params[0], { id: user.id, name: user.name }, { version: input.version });
+    return getEnrolment(params[0]);
+  }, 'marketer'),
+  route('POST', pattern('flows/:id/replay-failed'), async ({ request, params, user }) => {
+    const input = await body(request, replayVersion);
+    return replayFailed(params[0], { id: user.id, name: user.name }, input.version);
+  }, 'marketer'),
+  route('GET', pattern('settings'), async () => automationSettings(), 'marketer'),
+  route('PATCH', pattern('settings'), async ({ request, user }) => {
+    const input = await body(request, z.object({
+      maxFlowEmailsPerContactPerDay: z.number().int().min(1).max(50).nullable(),
+      emailCapAction: z.enum(['wait', 'skip']),
+    }));
+    return saveAutomationSettings(input, user.id);
+  }, 'admin'),
   route('POST', pattern('enrolments/:id/exit'), async context => {
     await exitEnrolment(context.params[0], context.user.name);
     return getEnrolment(context.params[0]);

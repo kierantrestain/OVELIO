@@ -2,8 +2,9 @@
 import type { SearchResult } from '@/contracts/platform';
 import { db } from '../db';
 import type { LaneModule } from '../platform/types';
-import { handlePlatformEvent, runStep, STEP_JOB } from './engine';
+import { handlePlatformEvent, runStep, runWaitTimeout, STEP_JOB, WAIT_TIMEOUT_JOB } from './engine';
 import { journeyEndpoints } from './routes';
+import { runSchedule, SCHEDULE_JOB } from './schedules';
 import { seedJourneys } from './seed';
 
 async function search(query: string): Promise<SearchResult[]> {
@@ -23,7 +24,7 @@ async function search(query: string): Promise<SearchResult[]> {
 export const journeysModule: LaneModule = {
   name: 'journeys',
   endpoints: journeyEndpoints,
-  jobHandlers: { [STEP_JOB]: runStep },
+  jobHandlers: { [STEP_JOB]: runStep, [WAIT_TIMEOUT_JOB]: runWaitTimeout, [SCHEDULE_JOB]: runSchedule },
   onPlatformEvent: handlePlatformEvent,
   search,
   seedPreview: seedJourneys,

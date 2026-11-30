@@ -204,11 +204,10 @@ export const maxConditionDepth = 3;
 export const maxGroupRules = 10;
 export const isConditionGroup = (item: unknown): item is ConditionGroup => Boolean(item && typeof item === 'object' && Array.isArray((item as ConditionGroup).rules));
 
-/** Events a workflow can wait for (JRN-15) or count as a goal (JRN-16). */
+/** Events a workflow can wait for (JRN-15) or count as a goal (JRN-16). Mailbox replies stay private to their mailbox, so they are not offered. */
 export type WaitEventSpec = { type: string; label: string; filters: ('form' | 'page' | 'tag' | 'url' | 'pipeline')[] };
 export const waitEventSpecs: WaitEventSpec[] = [
   { type: 'email.clicked', label: 'Clicks a link in an email', filters: ['url'] },
-  { type: 'email.replied', label: 'Replies to an email', filters: [] },
   { type: 'form.submitted', label: 'Submits a form', filters: ['form'] },
   { type: 'page.viewed', label: 'Views a landing page', filters: ['page'] },
   { type: 'page.converted', label: 'Converts on a landing page', filters: ['page'] },
