@@ -10,6 +10,9 @@ RUN mkdir -p public && npm run build && npm prune --omit=dev --no-audit --no-fun
 
 FROM base AS runtime
 ENV NODE_ENV=production
+# Reported by /api/health so an installation can be matched to the exact release commit.
+ARG OVELIO_COMMIT=
+ENV OVELIO_COMMIT=$OVELIO_COMMIT
 COPY --chown=node:node --from=build /app/package.json /app/package-lock.json ./
 COPY --chown=node:node --from=build /app/node_modules ./node_modules
 COPY --chown=node:node --from=build /app/.next ./.next

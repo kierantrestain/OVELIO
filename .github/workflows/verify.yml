@@ -40,8 +40,9 @@ jobs:
         run: |
           sh deploy/init-env.sh
           printf 'STRIPE_WEBHOOK_SECRET=whsec_ovelio_acceptance_%s\n' "$(openssl rand -hex 32)" >> .env
-          docker compose build app
+          OVELIO_COMMIT="$GITHUB_SHA" docker compose build app
           docker compose up -d --wait --wait-timeout 420
+          curl -fsS http://localhost:3100/api/health | grep -q "\"commit\":\"$GITHUB_SHA\""
       - name: Exercise live audience, delivery, automation and analytics
         run: |
           npm run test:integration
@@ -69,3 +70,51 @@ jobs:
           docker compose ps --all || true
           if [ -f .env.isolated ]; then docker compose --env-file .env.isolated -p ovelio-isolated ps --all || true; fi
           docker compose -p ovelio-restored ps --all || true
+
+  performance:
+    # PERF-01: representative volume (50k deals, 2M events, 300k activities, 60k tasks) on a clean PostgreSQL.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.9-alpine
+        env:
+          POSTGRES_USER: ovelio
+          POSTGRES_PASSWORD: bench-only
+          POSTGRES_DB: ovelio_bench
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ovelio" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://ovelio:bench-only@localhost:5432/ovelio_bench
+      OVELIO_ADMIN_EMAIL: admin@example.test
+      OVELIO_ADMIN_PASSWORD: bench-only-administrator
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - name: Migrate and measure
+        run: |
+          npm ci
+          npm run migrate
+          node --import tsx scripts/bench.ts --scale 1 --iterations 15 > perf-results.json
+          cat perf-results.json
+          { echo '### PERF-01 results'; echo '```json'; cat perf-results.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    # Publishing a GitHub release is gated on every acceptance and performance step for the tagged commit.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [acceptance, performance]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Publish release notes for the verified tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && exit 0
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "OVELIO ${GITHUB_REF_NAME#v}" --notes-file docs/release/RELEASE-NOTES.md
