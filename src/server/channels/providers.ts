@@ -55,7 +55,8 @@ export function webhookUrl(path: 'twilio/inbound' | 'twilio/status' | 'whatsapp'
   return origin ? `${origin}/api/public/channels/${path}` : null;
 }
 
-function blockers(): string[] {
+/** What stops this deployment from using a provider at all, in the words shown to the admin. */
+export function providerBlockers(): string[] {
   if (isDevPreviewMode() && !fixture) return ['The developer preview never contacts SMS or WhatsApp providers. Connect them on a Docker Compose install.'];
   const found: string[] = [];
   if (!encryptionKey()) found.push('Set MAILBOX_ENCRYPTION_KEY (32 random bytes) so provider credentials can be stored encrypted.');
@@ -83,7 +84,7 @@ export async function providerStatus(provider: MessagingProvider): Promise<Provi
   const saved = await row(provider);
   const secrets = saved && encryptionKey() ? openSecrets(saved.secrets_enc) : {};
   const secretsSaved = Object.keys(secrets).filter(key => secrets[key]);
-  const blocking = blockers();
+  const blocking = providerBlockers();
   const webhooks = provider === 'twilio'
     ? [{ label: 'A message comes in', url: webhookUrl('twilio/inbound') }, { label: 'Delivery status (sent with each message)', url: webhookUrl('twilio/status') }]
     : [{ label: 'Callback URL (messages field)', url: webhookUrl('whatsapp') }];
@@ -99,7 +100,7 @@ export async function providerStatus(provider: MessagingProvider): Promise<Provi
 }
 
 export async function twilioConfig(): Promise<TwilioConfig | null> {
-  if (blockers().length) return null;
+  if (providerBlockers().length) return null;
   const saved = await row('twilio');
   if (!saved) return null;
   const secrets = openSecrets(saved.secrets_enc);
@@ -108,7 +109,7 @@ export async function twilioConfig(): Promise<TwilioConfig | null> {
 }
 
 export async function whatsappConfig(): Promise<WhatsAppConfig | null> {
-  if (blockers().length) return null;
+  if (providerBlockers().length) return null;
   const saved = await row('whatsapp');
   if (!saved) return null;
   const secrets = openSecrets(saved.secrets_enc);
@@ -119,7 +120,7 @@ export async function whatsappConfig(): Promise<WhatsAppConfig | null> {
 
 /** Saves a provider connection. Blank secrets keep the saved ones; a first connection needs all of them. */
 export async function saveProvider(provider: MessagingProvider, raw: unknown, userId: string): Promise<ProviderStatus> {
-  const blocking = blockers();
+  const blocking = providerBlockers();
   if (blocking.length) throw new AppError(409, blocking[0]);
   const input = provider === 'twilio' ? twilioInput.parse(raw) : whatsappInput.parse(raw);
   const { settings, secrets } = provider === 'twilio'

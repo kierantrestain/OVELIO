@@ -10,7 +10,7 @@ import type { Sql } from '../db';
 import { isDevPreviewMode } from '../dev-preview';
 import { getContact, listAllContacts, upsertContact } from '../directory';
 import { audit, emitEvent } from '../events';
-import { twilioConfig, twilioSend, whatsappConfig, whatsappSend } from './providers';
+import { providerBlockers, twilioConfig, twilioSend, whatsappConfig, whatsappSend } from './providers';
 import type { ProviderReply, WhatsAppPayload } from './providers';
 
 export const channelLabels: Record<MessagingChannel, string> = { sms: 'SMS', whatsapp: 'WhatsApp' };
@@ -159,9 +159,11 @@ async function dispatch(channel: MessagingChannel, input: Common, target: { cont
     }
     if (refusal) return finish('blocked', refusal);
     if (!send) {
-      return finish('not_sent', isDevPreviewMode()
-        ? `Not sent: the developer preview never contacts ${channelLabels[channel]} providers. The message is stored here.`
-        : `Not sent: ${channel === 'sms' ? 'Twilio SMS' : 'WhatsApp Business'} is not connected. An admin can connect it in Settings › SMS & WhatsApp.`);
+      const blocking = providerBlockers();
+      return finish('not_sent', isDevPreviewMode() && blocking.length
+        ? 'Not sent: the developer preview never contacts SMS or WhatsApp providers. The message is stored here.'
+        : blocking.length ? `Not sent: ${blocking[0]}`
+          : `Not sent: ${channel === 'sms' ? 'Twilio SMS' : 'WhatsApp Business'} is not connected. An admin can connect it in Settings › SMS & WhatsApp.`);
     }
     const reply = await send(address);
     if (reply.ok) return finish('sent', `Accepted by ${channel === 'sms' ? 'Twilio' : 'WhatsApp'}.`, reply);
