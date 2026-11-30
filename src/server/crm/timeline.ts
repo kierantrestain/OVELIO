@@ -62,6 +62,10 @@ export function eventTitle(event: PlatformEvent): { title: string; detail?: stri
     case 'appointment.completed': return { title: `Meeting held: ${text(p.title)}`.trim(), tone: 'success' };
     case 'appointment.no_show': return { title: `No-show: ${text(p.title)}`.trim(), tone: 'error' };
     case 'chat.started': return { title: 'Started a live chat', detail: text(p.pageUrl) || undefined, tone: 'info' };
+    case 'sms.sent': return { title: 'SMS sent', detail: text(p.preview) || undefined };
+    case 'sms.received': return { title: text(p.keyword) === 'stop' ? 'Replied STOP by SMS' : 'SMS received', detail: text(p.preview) || undefined, tone: text(p.keyword) === 'stop' ? 'warning' : 'info' };
+    case 'whatsapp.sent': return { title: 'WhatsApp message sent', detail: text(p.preview) || undefined };
+    case 'whatsapp.received': return { title: 'WhatsApp message received', detail: text(p.preview) || undefined, tone: 'info' };
     case 'chat.message_received': return { title: 'Sent a live chat message', detail: text(p.preview) || undefined };
     default: return { title: event.type };
   }
