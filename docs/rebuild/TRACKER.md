@@ -201,24 +201,27 @@ Native calendar uses the existing directory, event and jobs contracts. Reservati
 
 **Continuation point** — Add incremental inbound calendar reconciliation and official WhatsApp/SMS/live chat adapters. Extend connectors and workflow execution, then complete campaign operations and accounting reconciliation. Use IQ-25 and the existing calendar/inbox browser and server suites as the integration baseline. Open Wave Three after the Wave Two gate, then validate enterprise isolation, install/restore and market benchmarks for Wave Four.
 
-### V2.0 completion (2026-11-30, in progress — paused for usage limits)
+### V2.0 completion (2026-11-30) — integrated
 
-Integration branch `claude/hopeful-babbage-vc9hje` (fast-forwarded to `e5f2aa6`; all nine `codex/*` branches are
-patch-equivalent there, older branches have nothing main lacks). Lead commits: PERF-01 benchmark
-(`scripts/bench.ts`, docs/release/PERFORMANCE.md — 50k deals / 2M events on PostgreSQL 16, all reads < 1.1 s),
-CI `performance` and tag-gated `release` jobs, commit stamped into Compose builds, version 2.0.0, docs/release guides.
+Integration branch `claude/hopeful-babbage-vc9hje`. All specialist branches are merged and preserved on the remote
+(`claude/v2-channels-security`, `claude/v2-content-campaigns`, `claude/v2-automation-revenue`, `claude/v2-calendar-chat`).
 
-Specialist branches pushed, NOT yet integrated or verified (WIP commits are unverified):
-
-| Branch | Scope | State |
+| Slice | IDs | Evidence |
 | --- | --- | --- |
-| `claude/v2-channels-security` | SEC-01..04 route permission matrix, Stripe webhook rate limit; next CHN-10.. SMS/WhatsApp | 3 verified commits; channels not started |
-| `claude/v2-content-campaigns` | EML-30 nine templates done; SIT-19 pages and JRN-30..36 campaign ops | WIP |
-| `claude/v2-automation-revenue` | JRN-15..24 advanced automation, REV-10..14 reconciliation | WIP |
-| `claude/v2-calendar-chat` | CAL-11..14 inbound calendar reconciliation, CHN-01..05 live chat | WIP |
+| Permission matrix and fixes (PUT endpoints, preview engine roles, Stripe and chat rate limits) | SEC-01..05 | `sec-permissions` unit |
+| 33 email and 22 page hand-built templates, template SEO, bound booking buttons | EML-30, SIT-19 | unit, v2-content browser |
+| Campaign lifecycle, approvals, scheduled launch, ledger, calendar, kits, duplicate-send test | JRN-30..36 | unit, v2-content browser |
+| Event waits, goals, nested conditions, sub-workflows, schedules, quotas, replay, recipes | JRN-15..24 | unit, v2-automation browser |
+| Reconciliation, aged receivables, overdue reminders | REV-10..14 | unit, v2-automation browser |
+| Incremental calendar change tracking, busy cache, conflicts | CAL-11..14 | unit (provider fixtures), v2-crm browser |
+| Website live chat | CHN-01..05 | unit, v2-crm browser (390 px visitor); widget hidden-field defect fixed |
+| Twilio SMS and WhatsApp Cloud API, workflow Send SMS / Send WhatsApp | CHN-10..18 | unit (fixtures + Twilio documented vector), v2-channels browser |
+| Benchmark, CI performance and release gates, commit in health | PERF-01 | docs/release/PERFORMANCE.md |
 
-**Continuation point** — For each branch: finish the slice, run its unit tests + `npm run typecheck`, then merge into the
-integration branch (migrations: C 044/045/048, B 046/047, A 075/076, D 077/078). Run lint, typecheck, unit, build and
-`npm run test:e2e:preview` (includes `v2-*.spec.ts`) once, push, wait for green CI, fill the "see release notes" rows
-in docs/release/FEATURES.md, write docs/release/RELEASE-NOTES.md (required by the release job), fast-forward `main`,
-tag `v2.0.0`, deploy to Vercel (project `ovelio`, team `kierantrestain-9646s-projects`) and confirm `/api/health`.
+Local verification at integration: lint and typecheck clean, 436/436 unit, preview browser suite 177 passed and 1
+skipped by design. Release notes: docs/release/RELEASE-NOTES.md. Live provider checks still need customer accounts:
+Stripe, Google/Microsoft OAuth (Google calendar reconnect for the free/busy event scope), Twilio, Meta, Auth0, SMTP relay.
+
+**Continuation point** — V2.0 is released from `main` (tag `v2.0.0`) once CI passes. Next work, if commissioned:
+live-provider verification with customer test accounts, and the Astryx shell's live-resize layout (the mobile layout
+is chosen on load).

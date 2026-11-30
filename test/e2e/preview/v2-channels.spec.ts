@@ -47,21 +47,21 @@ test('CHN-10..17 an admin sees providers truthfully and a marketer texts a conta
   const send = page.getByRole('dialog', { name: 'Send a text message' });
   await send.getByLabel('Message').fill(`Hi {{contact.first_name}}, blocked check ${id}`);
   await send.getByRole('button', { name: 'Send SMS' }).click();
-  await expect(send.getByRole('status')).toContainText('Blocked');
-  await expect(send.getByRole('status')).toContainText('opted out of SMS');
-  await send.getByRole('button', { name: 'Close' }).click();
+  await expect(send.getByRole('status').filter({ hasText: /\S/ })).toContainText('Blocked');
+  await expect(send.getByRole('status').filter({ hasText: /\S/ })).toContainText('opted out of SMS');
+  await send.getByRole('button', { name: 'Close' }).last().click();
 
   await recordConsent(page, 'Opted in', `Ticked SMS updates on the booking form (${id})`);
   await panel.getByRole('button', { name: 'Send text' }).click();
   await send.getByLabel('Message').fill(`Hi {{contact.first_name}}, preview check ${id}`);
   await send.getByRole('button', { name: 'Send SMS' }).click();
-  await expect(send.getByRole('status')).toContainText('Not sent');
-  await expect(send.getByRole('status')).toContainText('developer preview never contacts SMS or WhatsApp providers');
+  await expect(send.getByRole('status').filter({ hasText: /\S/ })).toContainText('Not sent');
+  await expect(send.getByRole('status').filter({ hasText: /\S/ })).toContainText('developer preview never contacts SMS or WhatsApp providers');
 
   // WhatsApp outside the 24-hour window needs an approved template, and says so before anything is sent.
   await choose(page, send, 'Channel', /^WhatsApp/);
   await expect(send.getByText('More than 24 hours since the customer last messaged')).toBeVisible();
-  await send.getByRole('button', { name: 'Close' }).click();
+  await send.getByRole('button', { name: 'Close' }).last().click();
 
   await expect(panel.getByText(`Hi Claire, preview check ${id}`)).toBeVisible();
   const view = await json<ContactChannels>(await page.request.get('/api/console/channels/contacts/1'));
@@ -69,7 +69,9 @@ test('CHN-10..17 an admin sees providers truthfully and a marketer texts a conta
   expect(view.messages.filter(item => item.body.endsWith(id)).map(item => item.status).sort()).toEqual(['blocked', 'not_sent']);
   await evidence(page, testInfo, '/crm/contacts/1-channels');
 
+  // A phone loads the record at its own width (the Astryx shell chooses its mobile layout on load).
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
   await expect(panel.getByText(`Hi Claire, preview check ${id}`)).toBeVisible();
   expect(await horizontalOverflow(page)).toEqual([]);
 
