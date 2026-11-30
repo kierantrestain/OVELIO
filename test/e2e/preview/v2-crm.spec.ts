@@ -8,7 +8,7 @@ test.skip(!isPreviewRun, 'Preview harness only: npm run build && npm run test:e2
 test('CAL-13 the calendar shows conflicts and change tracking without inventing a connection', async ({ page, guard }, testInfo) => {
   await page.goto('/sales/calendar');
   await expect(page.getByRole('heading', { name: 'Calendar conflicts' })).toBeVisible();
-  await expect(page.getByText('No open conflicts')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No open conflicts' })).toBeVisible();
   await expect(page.getByText('Changes checked')).toHaveCount(0);
   expect(await horizontalOverflow(page)).toEqual([]);
   await evidence(page, testInfo, '/sales/calendar-conflicts');
@@ -41,7 +41,7 @@ test('CHN-01..05 a phone visitor chats from a website and the team assigns, answ
     await visitor.goto(`${origin}/chat-host-fixture`);
     await visitor.getByRole('button', { name: 'Chat with us' }).click();
     await expect(visitor.getByText('Hi! The sample team replies here.')).toBeVisible();
-    await visitor.getByLabel('Message').fill('Do you offer onboarding?');
+    await visitor.getByLabel('Message', { exact: true }).fill('Do you offer onboarding?');
     await visitor.getByLabel('Email (optional, so we can follow up)').fill(email);
     await visitor.getByRole('checkbox', { name: /Email me news and offers/ }).check();
     expect(await horizontalOverflow(visitor)).toEqual([]);

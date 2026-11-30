@@ -19,6 +19,7 @@ const css = [
   '.ovelio-chat-log .team{align-self:flex-start;background:#f1f5f9}',
   '.ovelio-chat-log small{display:block;font-size:12px;color:#475569}',
   '.ovelio-chat-form{display:flex;flex-direction:column;gap:6px}',
+  '.ovelio-chat-form[hidden]{display:none}',
   '.ovelio-chat-form label{font-size:13px;font-weight:600}',
   '.ovelio-chat-form textarea,.ovelio-chat-form input[type=email]{width:100%;padding:8px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#0f172a}',
   '.ovelio-chat-form textarea{min-height:64px;resize:vertical}',

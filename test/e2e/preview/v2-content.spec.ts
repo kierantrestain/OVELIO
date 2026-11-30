@@ -45,7 +45,7 @@ test('JRN-30..35 a campaign goes through review, approval, spend, launch, kit an
   await expect(page.getByText('Waiting for review')).toBeVisible();
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Approve', exact: true }).click();
-  await expect(page.getByText(/^Approved by /)).toBeVisible();
+  await expect(page.getByText(/^Approved by .+ on /)).toBeVisible();
   expect((await a.get<CampaignDetail>(`journeys/campaigns/${id}`)).status).toBe('approved');
 
   // JRN-33: record an expense and see spend against budget.

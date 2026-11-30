@@ -13,6 +13,8 @@ test('JRN-24 a recipe opens with event waits, a goal and nested conditions, and 
   await card.getByRole('button', { name: 'Use template' }).click();
   await page.waitForURL(/\/automations\/flows\/[0-9a-f-]{36}$/);
   await expect(page.getByText('Until the contact clicks a link in an email (from this workflow), up to 3 days')).toBeVisible();
+  // The recipe is wider than the canvas at the legible minimum zoom; zoom out as a user would to reach the goal.
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'zoom out' }).click();
   await page.getByText('Meeting booked: books a meeting').click();
   await expect(page.getByLabel('Goal name')).toHaveValue('Meeting booked');
   await page.getByText(/^Any of: Lead score is at least 40/).click();
@@ -76,7 +78,7 @@ test('REV-13 REV-11 REV-12 aged receivables drill down, and a bank line is match
   await row.getByRole('button', { name: 'Match' }).click();
   await expect(page.getByText(`Suggested: ${invoice.number}`)).toBeVisible();
   await page.getByRole('listitem').filter({ hasText: invoice.number }).getByRole('button', { name: 'Record payment' }).click();
-  await page.getByRole('navigation', { name: 'Statement line status' }).getByRole('button', { name: 'Matched' }).click();
+  await page.getByRole('navigation', { name: 'Statement line status' }).getByRole('button', { name: 'Matched', exact: true }).click();
   await expect(page.getByRole('row').filter({ hasText: invoice.number })).toContainText('By hand');
   const paid = await json<Invoice>(await api.get(`/api/console/revenue/invoices/${invoice.id}`));
   expect(paid.status).toBe('paid');
