@@ -6,6 +6,7 @@ import type { Sql } from '../db';
 import { notify } from '../platform/notifications';
 import type { LaneModule } from '../platform/types';
 import { RENEW_JOB, runRenewal } from './overview';
+import { ensureOverdueSweep, OVERDUE_JOB, runOverdueSweep } from './receivables';
 import { revenueEndpoints } from './routes';
 import { formatMoney } from './shared';
 
@@ -70,8 +71,10 @@ async function seedRevenuePreview(sql: Sql) {
 export const revenueModule: LaneModule = {
   name: 'revenue',
   endpoints: revenueEndpoints,
-  jobHandlers: { [RENEW_JOB]: runRenewal },
+  jobHandlers: { [RENEW_JOB]: runRenewal, [OVERDUE_JOB]: async data => { await runOverdueSweep(data); } },
   async onPlatformEvent(event) {
+    // The daily overdue sweep keeps itself scheduled; this queues today's run once per process (REV-14).
+    await ensureOverdueSweep();
     const notices: Partial<Record<typeof event.type, (number: string) => { title: string; body: string }>> = {
       'quote.viewed': number => ({ title: `Proposal ${number} opened`, body: 'Your client is reading the proposal now: a good moment to follow up.' }),
       'quote.accepted': number => ({ title: `Proposal ${number} accepted`, body: 'Signed electronically. The first invoice has been issued.' }),
