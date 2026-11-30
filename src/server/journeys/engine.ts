@@ -21,6 +21,7 @@ import { db, transaction } from '../db';
 import type { Sql } from '../db';
 import { adjustPoints, canEmail, getContact, tagContact } from '../directory';
 import { audit, emitEvent, eventColumns, listEvents, toEvent } from '../events';
+import { sendSms, sendWhatsApp } from '../channels/messaging';
 import { sendDesign } from '../mailer';
 import { cancelPlatformJob, schedulePlatformJob } from '../platform/jobs';
 import { createDeal, createTask, moveDeal } from '../records';
@@ -574,6 +575,24 @@ async function execute(node: FlowNode, ctx: StepContext): Promise<Outcome> {
       if (result.status === 'failed') throw new StepError(result.reason, false);
       return { status: 'skipped', detail: `${result.status === 'blocked' ? 'Blocked' : 'Not sent'}: ${result.reason.replace(/^Not (sent|delivered): /, '')}` };
     }
+    case 'send_sms': case 'send_whatsapp': {
+      // Channel consent and the provider connection are checked inside sendSms / sendWhatsApp, just before the provider call.
+      const common = { contactId: contact!.id, source, idempotencyKey: `flow:${enrolment.id}:${ctx.seq}` };
+      let result;
+      try {
+        result = node.type === 'send_sms'
+          ? await sendSms({ ...common, body: String(c.body ?? '') })
+          : await sendWhatsApp({ ...common, body: String(c.body ?? ''),
+            template: String(c.templateName ?? '').trim() ? { name: String(c.templateName).trim(), language: String(c.language || 'en') } : undefined });
+      } catch (error) {
+        if (error instanceof AppError && error.status < 500) throw new StepError(error.message, false);
+        throw error;
+      }
+      const channel = node.type === 'send_sms' ? 'Text' : 'WhatsApp message';
+      if (result.status === 'sent') return { status: 'ok', detail: `${channel} sent${result.duplicate ? ' (already sent earlier)' : ''}.` };
+      if (result.status === 'failed') throw new StepError(result.reason, false);
+      return { status: 'skipped', detail: `${result.status === 'blocked' ? 'Blocked' : 'Not sent'}: ${result.reason}` };
+    }
     case 'add_tag': case 'remove_tag': {
       const tags = tagsOf(c.tags);
       const before = new Set(contact!.tags.map(tag => tag.toLowerCase()));
@@ -1081,6 +1100,9 @@ export async function dryRun(graph: FlowGraph, triggers: FlowTrigger[], contactI
           : `Would not be sent: ${permission.reason ?? 'this address may not be emailed.'}`);
         break;
       }
+      case 'send_sms': case 'send_whatsapp':
+        push(node, 'would_run', `Would send ${node.type === 'send_sms' ? 'a text' : 'a WhatsApp message'} if the contact has a phone number, channel consent and the provider is connected; otherwise the step is skipped with the reason.`);
+        break;
       case 'add_tag': {
         const tags = tagsOf(c.tags);
         const has = tags.filter(tag => contact!.tags.some(item => item.toLowerCase() === tag.toLowerCase()));

@@ -2,7 +2,7 @@
 
 import '@/styles/journeys.css';
 import {
-  ArrowRightLeft, BellRing, BriefcaseBusiness, CircleStop, Clock, Flag, GitBranch, Hourglass, ListTodo, Mail, Play, Split, Tag, Tags, TrendingUp,
+  ArrowRightLeft, BellRing, BriefcaseBusiness, CircleStop, Clock, Flag, GitBranch, Hourglass, ListTodo, Mail, MessageCircle, MessageSquareText, Play, Split, Tag, Tags, TrendingUp,
   Webhook, Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -21,7 +21,7 @@ import { AsyncState, SlideDrawer, StatusBadge } from '../ui';
 import type { Tone } from '../ui';
 
 export const nodeIcons: Record<FlowNodeType, LucideIcon> = {
-  start: Play, wait: Clock, condition: GitBranch, split: Split, send_email: Mail, add_tag: Tag, remove_tag: Tags,
+  start: Play, wait: Clock, condition: GitBranch, split: Split, send_email: Mail, send_sms: MessageSquareText, send_whatsapp: MessageCircle, add_tag: Tag, remove_tag: Tags,
   adjust_score: TrendingUp, create_deal: BriefcaseBusiness, move_deal: ArrowRightLeft, create_task: ListTodo,
   notify_owner: BellRing, webhook: Webhook, exit: CircleStop, wait_for_event: Hourglass, run_flow: Workflow, goal: Flag,
 };

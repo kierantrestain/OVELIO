@@ -330,6 +330,36 @@ test('CHN-16 the contact record shows channel consent, the window and messages, 
   assert.ok(inbox.items.some(item => item.contactName === 'Claire Bennett'));
 });
 
+test('CHN-18 a workflow Send SMS step sends once through the provider with consent and skips with the reason without it', async () => {
+  const flows = await import('../../src/server/journeys/flows');
+  const { drainPlatformJobs } = await import('../../src/server/platform/jobs');
+  const contract = await import('../../src/contracts/journeys');
+  const graph = {
+    nodes: [
+      { id: 'start', type: 'start' as const, position: { x: 0, y: 0 }, config: {} },
+      { id: 'text', type: 'send_sms' as const, position: { x: 0, y: 0 }, config: { body: 'Hi {{contact.first_name}}, see you at 10.' } },
+    ],
+    edges: [{ id: 'start-text', source: 'start', target: 'text', sourceHandle: 'next' as const }],
+  };
+  assert.deepEqual(contract.nodeIssues({ ...graph.nodes[1], config: { body: '' } }), ['Write the text message.']);
+  const flow = await flows.createFlow({ name: 'CHN-18 SMS reminder', graph, reentry: 'every_time', triggers: [] }, admin);
+  await flows.publishFlow(flow.id, admin);
+  const other = (await searchContacts('example')).find(contact => contact.id !== claireId && contact.phone !== clairePhone)!;
+  assert.ok(other, 'a second preview contact exists');
+  await flows.enrolContacts(flow.id, [claireId, other.id], admin);
+  for (let i = 0; i < 10 && await drainPlatformJobs({ maxJobs: 50, budgetMs: 10_000 }); i += 1);
+  const sms = calls.filter(call => call.url.endsWith('/Messages.json'));
+  assert.equal(sms.length, 1, 'only the consenting contact is texted');
+  assert.equal(new URLSearchParams(String(sms[0].init.body)).get('Body'), 'Hi Claire, see you at 10.');
+  const logs = (await db.query<{ contact_id: string; status: string; detail: string }>(
+    `SELECT e.contact_id::text, l.status, l.detail FROM journey_step_logs l JOIN journey_enrolments e ON e.id = l.enrolment_id
+     WHERE e.flow_id = $1 AND l.node_id = 'text' ORDER BY e.contact_id`, [flow.id])).rows;
+  const byContact = new Map(logs.map(row => [Number(row.contact_id), row]));
+  assert.match(byContact.get(claireId)!.detail, /Text sent/);
+  assert.equal(byContact.get(other.id)!.status, 'skipped');
+  assert.match(byContact.get(other.id)!.detail, /^(Blocked|Not sent): /);
+});
+
 test('CHN-17 disconnecting a provider stops sends with a truthful reason and stops accepting its webhooks', async () => {
   await endpoint('DELETE', 'channels/settings/twilio').handler({ params: ['twilio'], user: { id: admin, email: 'dev@ovelio.test', name: 'Developer Test', role: 'admin' }, query: new URLSearchParams(), request: new Request('https://crm.ovelio.test') });
   const result = await messaging.sendSms({ to: clairePhone, body: 'After disconnect', source: 'test' });
@@ -337,4 +367,12 @@ test('CHN-17 disconnecting a provider stops sends with a truthful reason and sto
   await assert.rejects(webhooks.receiveTwilio('inbound', twilioRequest('inbound', { MessageSid: 'SM' + 'f6'.repeat(16), From: clairePhone, Body: 'Hi' })), /not connected/);
   const status = await providers.providerStatus('twilio');
   assert.deepEqual([status.connected, status.secretsSaved], [false, []]);
+});
+
+test('CHN-14 the Twilio signature matches the worked example in Twilio’s webhook security documentation', () => {
+  const params = new URLSearchParams({ CallSid: 'CA1234567890ABCDE', Caller: '+12349013030', Digits: '1234', From: '+12349013030', To: '+18005551212' });
+  const url = 'https://mycompany.com/myapp.php?foo=1&bar=2';
+  assert.equal(webhooks.twilioSignature('12345', url, params), '0/KCTR6DLpKmkAf8muzZqo1nDgQ=');
+  assert.equal(webhooks.verifyTwilioSignature('12345', url, params, '0/KCTR6DLpKmkAf8muzZqo1nDgQ='), true);
+  assert.equal(webhooks.verifyTwilioSignature('12345', url + '&x=1', params, '0/KCTR6DLpKmkAf8muzZqo1nDgQ='), false);
 });

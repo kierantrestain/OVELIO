@@ -184,7 +184,7 @@ export function nextScheduledRun(f: TriggerFilters, after: Date): { at: Date; ke
 
 export const flowNodeTypes = [
   'start', 'wait', 'wait_for_event', 'condition', 'split', 'run_flow',
-  'send_email', 'add_tag', 'remove_tag', 'adjust_score',
+  'send_email', 'send_sms', 'send_whatsapp', 'add_tag', 'remove_tag', 'adjust_score',
   'create_deal', 'move_deal', 'create_task', 'notify_owner', 'webhook', 'goal', 'exit',
 ] as const;
 export type FlowNodeType = (typeof flowNodeTypes)[number];
@@ -272,6 +272,8 @@ export const flowNodeSpecs: FlowNodeSpec[] = [
   { type: 'split', label: 'A/B split', group: 'Timing & logic', description: 'Send a share of contacts down path A and the rest down B.', handles: ['a', 'b'], defaults: () => ({ percentA: 50, metric: 'click', windowDays: 14 }) },
   { type: 'run_flow', label: 'Start another workflow', group: 'Timing & logic', description: 'Enrol the contact in another published workflow (sub-workflow).', handles: ['next'], defaults: () => ({ flowId: '', flowName: '' }), needsContact: true },
   { type: 'send_email', label: 'Send email', group: 'Messages', description: 'Send a saved email design. Consent and suppression are checked first.', handles: ['next'], defaults: () => ({ designId: '', designName: '' }), needsContact: true },
+  { type: 'send_sms', label: 'Send SMS', group: 'Messages', description: 'Send a text through your connected Twilio number. SMS consent is checked first; a blocked or unsent text is logged with its reason.', handles: ['next'], defaults: () => ({ body: 'Hi {{contact.first_name | there}}, ' }), needsContact: true },
+  { type: 'send_whatsapp', label: 'Send WhatsApp', group: 'Messages', description: 'Send an approved WhatsApp template, or text inside the 24-hour customer-service window. WhatsApp consent is checked first.', handles: ['next'], defaults: () => ({ templateName: '', language: 'en', body: '' }), needsContact: true },
   { type: 'add_tag', label: 'Add tag', group: 'Contacts', description: 'Add one or more tags to the contact.', handles: ['next'], defaults: () => ({ tags: [] }), needsContact: true },
   { type: 'remove_tag', label: 'Remove tag', group: 'Contacts', description: 'Remove tags from the contact.', handles: ['next'], defaults: () => ({ tags: [] }), needsContact: true },
   { type: 'adjust_score', label: 'Adjust lead score', group: 'Contacts', description: 'Add or subtract lead score points.', handles: ['next'], defaults: () => ({ delta: 10 }), needsContact: true },
@@ -342,6 +344,8 @@ export function describeNode(node: FlowNode): string {
     }
     case 'split': { const a = clampPercent(c.percentA); return `${a}% to A, ${100 - a}% to B`; }
     case 'send_email': return c.designId ? `Email “${str(c.designName) || 'selected design'}”` : 'Choose an email design';
+    case 'send_sms': return str(c.body).trim() ? `SMS: ${str(c.body).trim().slice(0, 40)}` : 'Write the text';
+    case 'send_whatsapp': return str(c.templateName).trim() ? `WhatsApp template ${str(c.templateName).trim()}` : str(c.body).trim() ? `WhatsApp: ${str(c.body).trim().slice(0, 40)}` : 'Choose a template or write a message';
     case 'add_tag': return tagsOf(c.tags).length ? `Add ${tagsOf(c.tags).join(', ')}` : 'Choose tags';
     case 'remove_tag': return tagsOf(c.tags).length ? `Remove ${tagsOf(c.tags).join(', ')}` : 'Choose tags';
     case 'adjust_score': { const d = num(c.delta) || 0; return d ? `${d > 0 ? '+' : ''}${d} points` : 'Choose points'; }
@@ -435,6 +439,11 @@ export function nodeIssues(node: FlowNode): string[] {
       else issues.push(...eventIssues(c, 'Choose the event that meets the goal.'));
       break;
     case 'send_email': if (!str(c.designId)) issues.push('Choose the email design to send.'); break;
+    case 'send_sms': if (!str(c.body).trim()) issues.push('Write the text message.'); else if (str(c.body).length > 1600) issues.push('Keep the text under 1,600 characters.'); break;
+    case 'send_whatsapp':
+      if (!str(c.templateName).trim() && !str(c.body).trim()) issues.push('Enter an approved template name, or a message for contacts inside the 24-hour window.');
+      if (str(c.templateName).trim() && !/^[a-z0-9_]{1,512}$/.test(str(c.templateName).trim())) issues.push('Template names use lowercase letters, digits and underscores.');
+      break;
     case 'add_tag': case 'remove_tag': if (!tagsOf(c.tags).length) issues.push('Add at least one tag.'); break;
     case 'adjust_score': if (!Number.isInteger(num(c.delta)) || num(c.delta) === 0) issues.push('Enter a whole number of points other than zero.'); break;
     case 'create_deal': if (!str(c.name).trim()) issues.push('Name the deal.'); if (c.amount != null && c.amount !== '' && !(num(c.amount) >= 0)) issues.push('Enter a deal value of zero or more.'); break;

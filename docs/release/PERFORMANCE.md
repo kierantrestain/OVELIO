@@ -53,3 +53,18 @@ Database 706 MB (events table 560 MB); benchmark process peak RSS
   than raw inserts; ~270–360 per second is far above interactive sales use.
 - Not measured here: Mautic, Listmonk and Umami (they run their own databases and have their own sizing guidance),
   HTTP/rendering time, and email delivery throughput, which is bounded by the SMTP provider.
+
+## V2.0 regression check
+
+After the V2.0 slices were integrated (event waits, goals, schedules, campaign operations, reconciliation, calendar
+sync, live chat, SMS and WhatsApp), the benchmark ran again on the same machine and in CI:
+
+- CI, PostgreSQL 17.9: [evidence/perf-01-ci-pg17.json](evidence/perf-01-ci-pg17.json) is the baseline. A later run on
+  a different runner CPU (AMD EPYC instead of Intel Xeon) read 20–40% slower and wrote up to 4× slower, so CI numbers
+  are only compared within one runner type.
+- Same local machine, full volume: every read was equal or faster than the original baseline (CRM board 135 ms,
+  marketing 879 ms, attribution 540 ms p50).
+- Interleaved A/B of writes at 25% volume, nothing else running, base `87cd127` vs V2.0 head, two rounds each:
+  events 2,913 / 3,123 vs 3,333 / 2,912 per second; deals 708 / 700 vs 688 / 672; stage moves 582 / 604 vs 575 / 592;
+  tasks 2,318 / 2,288 vs 1,584 / 2,227. No genuine regression: `emitEvent`, the `events`, `jobs` and `tasks` indexes and
+  triggers are unchanged, and the spread between rounds is larger than the difference between commits.

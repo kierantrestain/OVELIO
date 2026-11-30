@@ -29,6 +29,14 @@ The [upstream license texts](deploy/licenses) accompany this repository. [Packag
 | React Flow (`@xyflow/react`) | 12.12.1 | MIT in the pinned package metadata |
 | dnd-kit (`core`, `sortable`, `utilities`) | 6.3.1, 10.0.0, 3.2.2 | MIT in the pinned package metadata |
 
+| Server runtime library | Release | License (from the pinned package metadata) |
+| --- | --- | --- |
+| Next.js (`next`), React and React DOM | 16.4.6, 19.3.1 | MIT |
+| PGlite (`@electric-sql/pglite`, embedded PostgreSQL for the developer preview and tests) | 0.5.16 | Apache-2.0; bundles PostgreSQL under the PostgreSQL License. Keep both texts from the package |
+| node-postgres (`pg`) | 8.23.1 | MIT |
+| Nodemailer and `smtp-server` | 10.6.1, 3.21.7 | MIT-0 |
+| Zod, tsx, Papa Parse, sanitize-html | 4.6.7, 4.23.15, 5.5.2, 2.18.2 | MIT |
+
 OVELIO uses Astryx's components and neutral theme with its own colour tokens and brand mark. It does not reproduce Astryx, Meta, Umami or other upstream branding.
 
 You can charge for hosting or distribution. For distributed GPL or AGPL covered binaries and images, provide corresponding source for the exact distributed versions, including applicable modifications and build scripts, through a mechanism permitted by the licence. A modified AGPL-covered service needs a prominent way for network users to receive the corresponding source. Retain Umami's MIT copyright and permission text. Assess the combined work and any plugins separately before choosing commercial distribution terms. [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html), [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html), [GNU aggregate guidance](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation).

@@ -259,6 +259,16 @@ export function NodeConfig({ node, flowId, lookups, readOnly, onChange, onDelete
           onChange={value => set({ designId: value ?? '', designName: lookups.designs.items.find(item => item.id === value)?.name ?? '' })} />
         <Text type="supporting" color="secondary">Sent as marketing email through OVELIO’s mailer: consent and suppression are checked first, and a blocked or undelivered message is logged with its reason instead of failing the workflow.</Text>
       </>;
+      case 'send_sms': return <>
+        <TextArea label="Text message" value={str(c.body)} onChange={value => set({ body: value })} />
+        <Text type="supporting" color="secondary">Merge tags such as {'{{contact.first_name | there}}'} work here. Sent through Settings › SMS & WhatsApp only to contacts with SMS consent; anything else is logged as skipped with the reason.</Text>
+      </>;
+      case 'send_whatsapp': return <>
+        <TextInput label="Approved template name" placeholder="order_update" value={str(c.templateName)} onChange={value => set({ templateName: value.trim() })} />
+        <TextInput label="Template language" placeholder="en" value={str(c.language)} onChange={value => set({ language: value.trim() })} />
+        <TextArea label="Message inside the 24-hour window (optional)" value={str(c.body)} onChange={value => set({ body: value })} />
+        <Text type="supporting" color="secondary">Outside the 24-hour customer-service window WhatsApp only delivers approved templates. Contacts without WhatsApp consent are skipped with the reason.</Text>
+      </>;
       case 'add_tag': case 'remove_tag': return <TagField key={node.id} label={node.type === 'add_tag' ? 'Tags to add' : 'Tags to remove'} value={c.tags} onChange={tags => set({ tags })} />;
       case 'adjust_score': return <NumberInput label="Points" description="Use a negative number to subtract." min={-1000} max={1000} isIntegerOnly value={numberOr(c.delta)} onChange={value => set({ delta: value })} />;
       case 'create_deal': return <>

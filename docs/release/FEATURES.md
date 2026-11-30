@@ -62,7 +62,7 @@ parity with any named product.
 | Google / Microsoft calendar availability and private busy copies | Provider credentials | CAL-07..10 |
 | Incremental inbound calendar changes (Google sync tokens, Microsoft delta), busy cache, conflict flags and notifications | Provider credentials | CAL-11..14 unit with fixtures, v2-crm browser |
 | Native website live chat: embeddable widget, landing-page widget, consented contact capture, assignment, replies, response times, workflow trigger | Verified | CHN-01..05 unit, v2-crm browser (390 px visitor) |
-| SMS (Twilio) and WhatsApp Business (Meta Cloud API) | see release notes | CHN-10.. |
+| SMS (Twilio) and WhatsApp Business (Meta Cloud API): channel consent with evidence, STOP/START, 24-hour window and approved templates, signed webhooks, delivery status, contact record sends, workflow Send SMS / Send WhatsApp steps | Provider credentials | CHN-10..18 unit with fixtures (Twilio documented signature vector), v2-channels browser |
 
 ## Platform
 
