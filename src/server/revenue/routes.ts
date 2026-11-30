@@ -78,7 +78,10 @@ export const revenueEndpoints: Entry[] = [
     return new Response(null, { status: 204 });
   }, 'marketer'),
   /* Invoices */
-  route('GET', /^revenue\/invoices$/, async ({ query }) => listInvoices(query), 'marketer'),
+  route('GET', /^revenue\/invoices$/, async ({ query }) => {
+    await ensureOverdueSweep();
+    return listInvoices(query);
+  }, 'marketer'),
   route('GET', /^revenue\/invoices\/export$/, async ({ query }) => csvResponse(await accountingRows(range(query)), accountingFields, 'ovelio-invoices.csv'), 'marketer'),
   route('GET', /^revenue\/invoices\/([0-9a-f-]{36})$/, async ({ params }) => loadInvoice(id(params[0])), 'marketer'),
   route('POST', /^revenue\/invoices$/, async ({ request, user }) => {

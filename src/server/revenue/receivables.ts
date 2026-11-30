@@ -57,10 +57,21 @@ async function scheduleNext(day: string) {
 
 let ensuredFor = '';
 
-/** Makes sure today's sweep is queued. Cheap after the first call of the day in each process. */
+/** Open invoices with a due date that may still need marking or a reminder: while any exist, the sweep runs daily. */
+async function sweepNeeded(reminders: number) {
+  return Boolean((await db.query(
+    `SELECT 1 FROM rev_invoices WHERE status = 'open' AND due_date IS NOT NULL AND total - amount_paid > 0.005 AND (overdue_at IS NULL OR reminders_sent < $1) LIMIT 1`,
+    [reminders])).rows[0]);
+}
+
+/**
+ * Makes sure today's sweep is queued when there is something to sweep (called when an invoice is issued and when
+ * receivables are viewed). Cheap after the first successful call of the day in each process.
+ */
 export async function ensureOverdueSweep(now = new Date()) {
   const today = utcDay(now);
   if (ensuredFor === today) return;
+  if (!await sweepNeeded((await revenueSettings()).overdueReminderDays.length)) return;
   ensuredFor = today;
   await schedulePlatformJob(OVERDUE_JOB, today, { day: today }, { runAt: now });
 }
@@ -105,6 +116,7 @@ export async function runOverdueSweep(data: { day?: string } = {}) {
       [invoice.id, number, `Reminder ${number}: ${result.status === 'sent' ? 'sent' : `${result.status}: ${result.reason}`}`.slice(0, 500)]);
     if (result.status === 'sent') sent += 1;
   }
-  await scheduleNext(data.day && data.day > today ? data.day : today);
+  if (await sweepNeeded(days.length)) await scheduleNext(data.day && data.day > today ? data.day : today);
+  else ensuredFor = '';
   return { marked: marked.rows.length, reminders: sent };
 }
