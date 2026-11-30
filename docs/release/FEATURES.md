@@ -21,14 +21,14 @@ parity with any named product.
 | Tasks, reminders, notes, activities, sales sequences with send windows and daily limits | Verified | CRM sequence tests |
 | Products, price lists, tax, discounts, deal line items, proposals with simple e-signature, deposits, invoices, refunds, subscriptions and renewals | Verified | REV-01..09, IQ-20/21/25 |
 | Stripe Checkout, signed webhooks, duplicate-event handling | Provider credentials | REV tests with signed fixtures; IQ-25 synthetic signed delivery in Compose |
-| Accounting reconciliation, aged receivables, overdue reminders | see release notes | REV-10.. |
+| Accounting reconciliation (Stripe balance transactions, bank CSV, auto and manual matching), aged receivables with drill-down and CSV, daily overdue reminders and workflow trigger | Verified (Stripe import: provider credentials) | REV-10..14 unit, v2-automation browser |
 
 ## Email marketing (Mailchimp / ActiveCampaign category)
 
 | Capability | Status | Evidence |
 | --- | --- | --- |
 | Visual email studio (GrapesJS + MJML): blocks, columns, images, buttons, social, products, reusable sections, brand kits, merge tags, conditional content, desktop/mobile preview, undo/redo, autosave, versions, HTML import/export | Verified | UX-11, EML tests |
-| Template gallery: hand-built templates across newsletters, announcements, promotions, onboarding, events, B2B, launches, transactional, e-commerce, retention and sales, plus factory variants | Verified | EML template compile tests (zero MJML errors) |
+| Template gallery: 33 hand-built templates in 11 categories (newsletters, announcements, promotions, onboarding, events, B2B, launches, transactional, e-commerce, retention, sales) plus 30 factory variants | Verified | EML-05, EML-30 (zero MJML errors, distinct layouts) |
 | Consent-checked test sends, scheduling, newsletter delivery through Listmonk, segmentation through Mautic | Verified | EML-06, engine integration |
 | Consent, suppression and unsubscribe re-checked immediately before every send (gateway) | Verified | UX-14, PLT-35, SMTP policy |
 | Deliverability report (SPF, DKIM, DMARC, bounces, complaints, links) | Verified | MC wave one |
@@ -38,7 +38,7 @@ parity with any named product.
 | Capability | Status | Evidence |
 | --- | --- | --- |
 | Visual page builder, responsive styles, sections (hero, forms, testimonials, FAQ, pricing, navigation, booking button), brand assets | Verified | UX-12, SIT-17/18 |
-| Page templates (hand-built + factory) | Verified | SIT template validation |
+| 22 hand-built page templates in 8 categories (lead generation, services, bookings, events, webinars, products, waitlists, lead magnets) plus 30 factory variants, each with SEO metadata | Verified | SIT-01, SIT-16, SIT-19 |
 | Multi-step and conditional forms, consent capture, CRM create/update, source attribution, workflow triggers | Verified | UX-12, journey 7 |
 | Multi-step funnels, thank-you pages, SEO metadata, publishing, versions and rollback, custom domains (DNS verified) | Verified (custom-domain HTTPS needs a Caddy on-demand TLS block) | SIT tests |
 
@@ -47,9 +47,9 @@ parity with any named product.
 | Capability | Status | Evidence |
 | --- | --- | --- |
 | Campaign hub with assets, budgets, attributed leads and revenue | Verified | JRN-07, BI-04 |
-| Campaign approvals, calendar, expenditure, kits, scheduled launch | see release notes | JRN-30.. |
+| Campaign lifecycle (draft, in review, approved, scheduled, active, paused, completed, failed), approvals, scheduled launch, budget and expenditure ledger with ROI and CSV, calendar, reusable kits, duplicate-send protection | Verified | JRN-30..36 unit, v2-content browser |
 | Visual workflow builder on contacts, deals, forms, email, meetings, proposals, payments, webhooks; signed outbound/inbound webhooks; version history and rollback; outcome-based A/B splits | Verified | JRN-01..14, UX-13 |
-| Event waits, goals, nested conditions, sub-workflows, scheduled enrolment, quotas, replay | see release notes | JRN-15.. |
+| Event waits with timeouts, goals with conversion reporting, nested AND/OR conditions, sub-workflows, scheduled enrolment, daily quotas, replay of failed runs, 11 recipes | Verified | JRN-15..24 unit, v2-automation browser |
 | Dashboards (executive, sales, marketing), attribution (first, last, linear, position-based), funnels, drill-down, CSV export, comparisons | Verified | BI tests, UX-16 |
 | Website analytics through Umami (traffic, sources, events, goals, funnels, retention, Web Vitals) | Verified | engine integration |
 
@@ -60,8 +60,8 @@ parity with any named product.
 | Gmail / Google Workspace and Outlook / Microsoft 365 mailboxes: sync, threads, attachments, replies, search, sharing with immediate revocation, assignment, routing, notes, saved replies, response reporting | Provider credentials (privacy and ACL verified on PostgreSQL) | INB-01..22, IQ-26 |
 | Booking pages, personal and team calendars, time zones, buffers, round-robin, reschedule/cancel, reminders, ICS, concurrency-safe reservations | Verified | CAL-01..06, IQ-24 |
 | Google / Microsoft calendar availability and private busy copies | Provider credentials | CAL-07..10 |
-| Inbound reconciliation of external calendar changes | see release notes | CAL-11.. |
-| Website live chat | see release notes | CHN-01.. |
+| Incremental inbound calendar changes (Google sync tokens, Microsoft delta), busy cache, conflict flags and notifications | Provider credentials | CAL-11..14 unit with fixtures, v2-crm browser |
+| Native website live chat: embeddable widget, landing-page widget, consented contact capture, assignment, replies, response times, workflow trigger | Verified | CHN-01..05 unit, v2-crm browser (390 px visitor) |
 | SMS (Twilio) and WhatsApp Business (Meta Cloud API) | see release notes | CHN-10.. |
 
 ## Platform
