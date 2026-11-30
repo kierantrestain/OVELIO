@@ -3,9 +3,46 @@
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Text } from '@astryxdesign/core/Text';
-import type { CalendarConnection } from '@/contracts/calendar';
-import { api, useAction, useResource } from '../client';
-import { AsyncState, ConfirmDialog, Feedback, Panel, StatusBadge } from '../ui';
+import NextLink from 'next/link';
+import type { CalendarConflict, CalendarConnection } from '@/contracts/calendar';
+import { calendarConflictLabels } from '@/contracts/calendar';
+import { api, date, useAction, useResource } from '../client';
+import { AsyncState, ConfirmDialog, Empty, Feedback, Panel, StatusBadge } from '../ui';
+
+function SyncStatus({ sync }: { sync: CalendarConnection['sync'] }) {
+  if (!sync) return null;
+  const synced = sync.lastSyncedAt ? `Changes checked ${date(sync.lastSyncedAt)}` : 'Waiting for the first change check';
+  return <>
+    <Text type="supporting" color="secondary">{synced}</Text>
+    {sync.state === 'error' && sync.error ? <Text type="supporting" color="secondary" role="status">Change tracking: {sync.error}</Text> : null}
+  </>;
+}
+
+/** Differences found in the host's connected calendars. OVELIO keeps the appointment as booked until someone acts. */
+export function CalendarConflicts({ changed }: { changed: () => void }) {
+  const conflicts = useResource<{ items: CalendarConflict[] }>('/calendar/conflicts');
+  const action = useAction();
+  const items = conflicts.data?.items;
+  return <Panel title="Calendar conflicts" description="Changes in your connected calendars that affect booked appointments. Review each one with the guest.">
+    <Feedback error={action.error} />
+    {items ? items.length ? <ul className="ov-rows" aria-label="Open calendar conflicts">{items.map(item => <li key={item.id}>
+      <span className="ov-stack-sm">
+        <span className="ov-actions"><Text weight="semibold">{item.title}</Text>
+          <StatusBadge label={calendarConflictLabels[item.kind]} tone="warning" /></span>
+        <Text type="supporting">{date(item.startsAt)} · {item.provider === 'google' ? 'Google Calendar' : 'Microsoft Calendar'} · found {date(item.detectedAt)}</Text>
+      </span>
+      <span className="ov-actions">
+        <NextLink href={`/sales/calendar#meeting-${item.appointmentId}`}>Open appointment</NextLink>
+        <Button label="Mark reviewed" size="sm" variant="ghost" isDisabled={action.busy} onClick={() => void action.run(async () => {
+          await api(`/calendar/conflicts/${item.id}/review`, 'POST');
+          conflicts.refresh();
+          changed();
+        }, 'Conflict marked as reviewed.')} />
+      </span>
+    </li>)}</ul> : <Empty title="No open conflicts" description="Connected calendars agree with your booked appointments." />
+      : <AsyncState loading={conflicts.loading} error={conflicts.error} retry={conflicts.refresh} />}
+  </Panel>;
+}
 
 export function CalendarConnections({ failed }: { failed: boolean }) {
   const connections = useResource<CalendarConnection[]>('/calendar/connections');
@@ -41,6 +78,7 @@ export function CalendarConnections({ failed }: { failed: boolean }) {
               : item.configured ? 'Disconnected' : 'Setup required'}
               tone={item.status === 'connected' ? 'success' : item.status === 'unavailable' ? 'warning' : 'neutral'} />
             {item.mirrorEnabled ? <Text type="supporting" color="secondary">Appointment mirroring enabled</Text> : null}
+            <SyncStatus sync={item.sync} />
           </span>
           <span className="ov-actions">
             {item.configured ? <Button label={active ? `Reconnect ${item.label}` : `Connect ${item.label}`} size="sm"

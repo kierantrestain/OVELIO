@@ -18,7 +18,7 @@ import type { DealPage } from '@/contracts/crm';
 import { api, useAction, useResource } from '../client';
 import { useUser } from '../shell';
 import { AsyncState, ConfirmDialog, Empty, Feedback, FormActions, Modal, PageHeader, Panel, Snippet, StatusBadge } from '../ui';
-import { CalendarConnections } from './connections';
+import { CalendarConflicts, CalendarConnections } from './connections';
 import { appointmentTimeLabel, TimeZoneSelector } from './time';
 
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -167,7 +167,8 @@ export function CalendarWorkspace({ connectionFailed }: { connectionFailed: bool
           {meetings.map(item => <li key={item.id} id={`meeting-${item.id}`}>
             <span className="ov-stack-sm">
               <span className="ov-actions"><Text weight="semibold">{item.title}</Text>
-                <StatusBadge label={appointmentStatusLabels[item.status]} tone={item.status === 'booked' ? 'success' : 'neutral'} /></span>
+                <StatusBadge label={appointmentStatusLabels[item.status]} tone={item.status === 'booked' ? 'success' : 'neutral'} />
+                {item.externalConflict ? <StatusBadge label="External conflict" tone="warning" /> : null}</span>
               <Text type="supporting">{appointmentTimeLabel(item.startsAt, data.availability.timeZone)} · {item.hostName}</Text>
               <span className="ov-actions"><NextLink href={`/crm/contacts/${item.contactId}`}>{item.guestName}</NextLink>
                 {item.dealId ? <NextLink href={`/sales/deals/${item.dealId}`}>Linked deal</NextLink> : null}</span>
@@ -197,6 +198,7 @@ export function CalendarWorkspace({ connectionFailed }: { connectionFailed: bool
         </li>)}</ul> : <Empty title="No booking types" description="Create a booking type to share a public link." />}
       </Panel>
       <WorkingHours initial={data.availability} saved={calendar.refresh} />
+      <CalendarConflicts changed={calendar.refresh} />
       <CalendarConnections failed={connectionFailed} />
       <CalendarFeed active={data.hasFeed} saved={calendar.refresh} />
       {editing ? <TypeEditor initial={editing === 'new' ? undefined : editing} overview={data} close={() => setEditing(null)}
