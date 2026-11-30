@@ -53,6 +53,8 @@ export const settingsSchema = z.object({
   quoteValidityDays: z.number().int().min(1).max(365),
   invoiceDueDays: z.number().int().min(0).max(365),
   onboardingTasks: z.array(z.string().trim().min(1).max(200)).max(12),
+  overdueReminderDays: z.array(z.number().int().min(1).max(365)).max(5).default(defaultRevenueSettings.overdueReminderDays)
+    .transform(days => [...new Set(days)].sort((a, b) => a - b)),
 });
 
 export async function revenueSettings(client: Sql = db): Promise<RevenueSettings> {
@@ -131,6 +133,7 @@ export type InvoiceRow = {
   tax_total: string; total: string; amount_paid: string; amount_refunded: string; status: Invoice['status']; issued_at: Date;
   due_date: Date | string | null; paid_at: Date | null; token: string | null; payment_url: string; subscription_id: string | null;
   stripe_session_id: string | null; stripe_payment_intent: string | null;
+  overdue_at?: Date | null; reminders_sent?: number; reminder_status?: string;
 };
 export const invoiceSelect = `SELECT i.*, q.number AS quote_number FROM rev_invoices i LEFT JOIN rev_quotes q ON q.id = i.quote_id`;
 
@@ -145,6 +148,7 @@ export function toInvoiceSummary(row: InvoiceRow, today = new Date().toISOString
     paidAt: iso(row.paid_at), contactId: row.contact_id == null ? null : Number(row.contact_id), contactName: row.contact_name,
     contactEmail: row.contact_email, companyName: row.company_name, dealId: row.deal_id, quoteId: row.quote_id, quoteNumber: row.quote_number,
     publicUrl: row.token ? `${origin()}/pay/${row.token}` : null, paymentUrl: row.payment_url,
+    overdueAt: iso(row.overdue_at), remindersSent: row.reminders_sent ?? 0, reminderStatus: row.reminder_status ?? '',
   };
 }
 

@@ -1,6 +1,7 @@
 // Native flow records: drafts, published versions, lifecycle and enrolment listings (lane 4).
 import type {
-  Enrolment, EnrolmentDetail, EnrolResult, FlowDetail, FlowGraph, FlowInput, FlowSummary, FlowTrigger, FlowVersion, NodeStats, ReentryRule, StepLog,
+  Enrolment, EnrolmentDetail, EnrolResult, FlowDetail, FlowGraph, FlowInput, FlowSummary, FlowTrigger, FlowVersion, GoalStat, NodeStats, ReentryRule,
+  StepLog,
 } from '@/contracts/journeys';
 import { blankGraph, describeNode, flowTemplates, nodeSpec, validateFlow } from '@/contracts/journeys';
 import { AppError } from '../config';
@@ -10,6 +11,7 @@ import { getContacts } from '../directory';
 import { audit } from '../events';
 import type { EnrolmentRow, FlowRow } from './engine';
 import { enrol, resumeHeld } from './engine';
+import { scheduleStatus, syncSchedules } from './schedules';
 
 type SummaryRow = FlowRow & {
   campaign_name: string | null; owner_name: string | null; v_graph: FlowGraph | null; v_triggers: FlowTrigger[] | null; v_reentry: ReentryRule | null;
@@ -51,6 +53,8 @@ function toSummary(row: SummaryRow): FlowSummary {
     },
     lastRunAt: row.last_run ? new Date(row.last_run).toISOString() : null,
     templateKey: row.template_key,
+    dailyEnrolmentCap: row.daily_enrolment_cap ?? null,
+    capAction: row.cap_action ?? 'wait',
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
   };
@@ -81,21 +85,33 @@ export async function getFlow(id: string): Promise<FlowDetail> {
   );
   const stats = await db.query<{ node_id: string; status: string; n: string }>(
     `SELECT l.node_id, l.status, count(DISTINCT l.enrolment_id) AS n FROM journey_step_logs l JOIN journey_enrolments e ON e.id = l.enrolment_id
-     WHERE e.flow_id = $1 AND l.seq > 0 GROUP BY l.node_id, l.status`, [id],
+     WHERE e.flow_id = $1 AND l.seq > 0 AND l.node_type <> 'replay' GROUP BY l.node_id, l.status`, [id],
   );
   const nodeStats: Record<string, NodeStats> = {};
   for (const stat of stats.rows) {
     const entry = nodeStats[stat.node_id] ??= { ok: 0, failed: 0, skipped: 0, waiting: 0 };
     entry[stat.status as keyof NodeStats] += Number(stat.n);
   }
+  const summary = toSummary(row);
+  const graph = row.graph?.nodes?.length ? row.graph : blankGraph();
+  const conversions = await db.query<{ goal_node: string; n: string }>('SELECT goal_node, count(*) AS n FROM journey_goal_conversions WHERE flow_id = $1 GROUP BY goal_node', [id]);
+  const goalNames = new Map<string, string>();
+  for (const node of [...(row.v_graph?.nodes ?? []), ...graph.nodes]) if (node.type === 'goal') goalNames.set(node.id, String(node.config.name || 'Goal'));
+  for (const conversion of conversions.rows) if (!goalNames.has(conversion.goal_node)) goalNames.set(conversion.goal_node, 'Removed goal');
+  const goals: GoalStat[] = [...goalNames].map(([nodeId, name]) => {
+    const count = Number(conversions.rows.find(item => item.goal_node === nodeId)?.n ?? 0);
+    return { nodeId, name, conversions: count, rate: summary.counts.enrolled ? count / summary.counts.enrolled : null };
+  });
   return {
-    ...toSummary(row),
-    graph: row.graph?.nodes?.length ? row.graph : blankGraph(),
+    ...summary,
+    graph,
     versions: versions.rows.map(version => ({
       version: version.version, publishedAt: new Date(version.published_at).toISOString(), publishedBy: version.name,
       steps: version.graph.nodes.length - 1, triggers: version.triggers.length,
     })),
     nodeStats,
+    goals,
+    schedules: await scheduleStatus(row, row.published_version ? row.v_triggers ?? [] : row.triggers ?? []),
   };
 }
 
@@ -137,11 +153,13 @@ export async function updateFlow(id: string, input: FlowInput, actorId: string |
   const current = await flowRow(id);
   if (current.status === 'archived') throw new AppError(409, 'Restore this workflow before editing it.');
   await db.query(
-    `UPDATE journey_flows SET name = $2, description = $3, triggers = $4, reentry = $5, graph = $6, campaign_id = $7, owner_id = $8, updated_at = now()
+    `UPDATE journey_flows SET name = $2, description = $3, triggers = $4, reentry = $5, graph = $6, campaign_id = $7, owner_id = $8,
+       daily_enrolment_cap = $9, cap_action = $10, updated_at = now()
      WHERE id = $1`,
     [id, input.name?.trim() || current.name, input.description ?? current.description, JSON.stringify(input.triggers ?? current.triggers),
       input.reentry ?? current.reentry, JSON.stringify(input.graph ?? current.graph),
-      input.campaignId === undefined ? current.campaign_id : input.campaignId, input.ownerId === undefined ? current.owner_id : input.ownerId],
+      input.campaignId === undefined ? current.campaign_id : input.campaignId, input.ownerId === undefined ? current.owner_id : input.ownerId,
+      input.dailyEnrolmentCap === undefined ? current.daily_enrolment_cap : input.dailyEnrolmentCap, input.capAction ?? current.cap_action],
   );
   if (input.campaignId !== undefined && input.campaignId !== current.campaign_id) await syncCampaignAsset(id, current.campaign_id, input.campaignId, input.name ?? current.name);
   await audit(actorId, 'update', 'flow', id, input.name ?? current.name);
@@ -160,7 +178,7 @@ async function publishSnapshot(id: string, actorId: string | null, rollback?: Ro
     }
     if (rollback?.to === current.published_version) throw new AppError(409, 'This version is already active.');
     const snapshot = rollback ? await getVersion(id, rollback.to, client) : current;
-    const errors = validateFlow(snapshot.graph, snapshot.triggers).filter(issue => issue.level === 'error');
+    const errors = validateFlow(snapshot.graph, snapshot.triggers, { flowId: id }).filter(issue => issue.level === 'error');
     if (errors.length) {
       const first = errors[0];
       const node = first.nodeId ? snapshot.graph.nodes.find(item => item.id === first.nodeId) : undefined;
@@ -183,6 +201,7 @@ async function publishSnapshot(id: string, actorId: string | null, rollback?: Ro
     return !keepPaused && current.status === 'paused';
   });
   if (resume) await resumeHeld(id);
+  await syncSchedules(id);
   return getFlow(id);
 }
 
@@ -198,6 +217,7 @@ export async function setFlowStatus(id: string, action: 'pause' | 'resume' | 'ar
   if (action === 'resume') {
     await db.query(`UPDATE journey_flows SET status = 'published', paused_at = NULL, updated_at = now() WHERE id = $1`, [id]);
     await resumeHeld(id);
+    await syncSchedules(id);
   }
   if (action === 'archive') {
     await transaction(async client => {
@@ -265,7 +285,8 @@ async function toEnrolments(rows: EnrolmentListRow[]): Promise<Enrolment[]> {
       contactName: contact?.name ?? (row.contact_id ? `Contact #${row.contact_id}` : null), contactEmail: contact?.email ?? null,
       status: row.status, currentNodeId: row.current_node,
       currentStep: node ? `${nodeSpec(node.type).label}: ${describeNode(node)}` : null,
-      triggerType: row.trigger_type, triggerEventId: row.trigger_event_id, held: Boolean(row.held_at), error: row.error,
+      triggerType: row.trigger_type, triggerEventId: row.trigger_event_id, parentEnrolmentId: row.parent_enrolment_id ?? null,
+      held: Boolean(row.held_at), error: row.error,
       nextRunAt: row.next_run_at ? new Date(row.next_run_at).toISOString() : null,
       enrolledAt: new Date(row.enrolled_at).toISOString(), updatedAt: new Date(row.updated_at).toISOString(),
       finishedAt: row.finished_at ? new Date(row.finished_at).toISOString() : null,

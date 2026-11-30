@@ -5,6 +5,7 @@ import { Download, Plus } from 'lucide-react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { DateInput } from '@astryxdesign/core/DateInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
@@ -65,7 +66,7 @@ export function InvoiceList({ initialInvoice }: { initialInvoice?: string }) {
   </div>;
 }
 
-function InvoiceDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+export function InvoiceDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const invoice = useResource<Invoice>(`/revenue/invoices/${id}`);
   const action = useAction();
   const [paying, setPaying] = useState(false);
@@ -83,6 +84,7 @@ function InvoiceDrawer({ id, onClose, onChanged }: { id: string; onClose: () => 
       <div className="ov-actions"><InvoiceBadge invoice={data} />{data.quoteNumber ? <NextLink href={`/sales/proposals/${data.quoteId}`}>From {data.quoteNumber}</NextLink> : null}
         {data.dealId ? <NextLink href={`/sales/deals/${data.dealId}`}>Open deal</NextLink> : null}</div>
       <Feedback error={action.error} notice={action.notice} />
+      {data.overdueAt && data.status === 'open' ? <Text color="secondary">Overdue since {date(data.overdueAt)}{data.remindersSent ? ` · ${data.reminderStatus || `${data.remindersSent} reminder${data.remindersSent === 1 ? '' : 's'} sent`}` : ' · no reminder sent yet'}</Text> : null}
       {data.publicUrl ? <TextInput label="Client payment page" value={data.publicUrl} isReadOnly onChange={() => undefined} /> : null}
       <Table data={data.lines.map((line, index) => ({ ...line, id: String(index) }))} idKey="id" columns={[
         { key: 'name', header: 'Item', renderCell: line => <span className="ov-cell">{line.name}<Text type="supporting" color="secondary">{line.quantity} × {cash(line.unitPrice, data.currency)}{line.discountPercent ? ` −${line.discountPercent}%` : ''}{line.taxRate ? ` · tax ${line.taxRate}%` : ''}</Text></span> },
@@ -247,7 +249,7 @@ const rangeFrom = (range: (typeof ranges)[number]) => {
   return '2000-01-01';
 };
 
-export function RevenueDashboard() {
+export function RevenueDashboard({ views }: { views?: ReactNode }) {
   const [range, setRange] = useState<(typeof ranges)[number]>('Last 90 days');
   const overview = useResource<RevenueOverview>(`/revenue/overview?from=${rangeFrom(range)}`);
   const subscriptions = useResource<{ items: Subscription[] }>('/revenue/subscriptions');
@@ -256,6 +258,7 @@ export function RevenueDashboard() {
   const data = overview.data;
   return <div className="ov-stack">
     <PageHeader title="Revenue" description="From pipeline to cash: each stage is measured separately, per currency, with no exchange-rate conversion." />
+    {views}
     <Tabs label="Revenue period" value={range} items={ranges} onChange={setRange} />
     <Feedback error={action.error} />
     {!data ? <Panel><AsyncState loading={overview.loading} error={overview.error} retry={overview.refresh} /></Panel> : <>
@@ -300,6 +303,16 @@ export function RevenueDashboard() {
   </div>;
 }
 
+function ReminderDays({ value, onChange }: { value: number[]; onChange: (days: number[]) => void }) {
+  const [text, setText] = useState(value.join(', '));
+  return <TextInput label="Overdue reminders (days after the due date)" value={text} placeholder="1, 7, 14"
+    description="Up to 5, separated by commas. Leave empty to send no reminders. Reminders go to the invoice’s email address as transactional mail."
+    onChange={next => {
+      setText(next);
+      onChange([...new Set(next.split(',').map(part => Math.trunc(Number(part.trim()))).filter(day => day >= 1 && day <= 365))].sort((a, b) => a - b).slice(0, 5));
+    }} />;
+}
+
 function RevenueSettingsPanel() {
   const settings = useResource<RevenueSettings>('/revenue/settings');
   const action = useAction();
@@ -319,6 +332,7 @@ function RevenueSettingsPanel() {
       <TextArea label="Bank transfer instructions" description="Shown on invoices. Leave empty if you only take card payments." rows={3} value={form.paymentInstructions} onChange={value => setForm({ ...form, paymentInstructions: value })} />
       <TextArea label="Onboarding tasks" description="One per line. Created for the deal owner when a proposal is accepted (or when its deposit is paid)." rows={4}
         value={form.onboardingTasks.join('\n')} onChange={value => setForm({ ...form, onboardingTasks: value.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 12) })} />
+      <ReminderDays value={form.overdueReminderDays ?? []} onChange={days => setForm({ ...form, overdueReminderDays: days })} />
       <Feedback error={action.error} />
       <FormActions><Button type="submit" variant="primary" label="Save settings" isLoading={action.busy} /></FormActions>
     </form>}

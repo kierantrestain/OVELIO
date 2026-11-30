@@ -14,10 +14,12 @@ import { Table } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { Workflow } from '@/contracts';
-import type { Enrolment, FlowDetail, FlowSummary, FlowTemplate } from '@/contracts/journeys';
+import { NumberInput } from '@astryxdesign/core/NumberInput';
+import type { AutomationSettings, Enrolment, FlowDetail, FlowSummary, FlowTemplate } from '@/contracts/journeys';
 import { describeTrigger, enrolmentStatuses, flowTemplates } from '@/contracts/journeys';
 import { api, date, number, useAction, useResource } from '../client';
-import { AsyncState, Empty, Metric, PageHeader, Panel, StatusBadge } from '../ui';
+import { useUser } from '../shell';
+import { AsyncState, Empty, FormActions, Metric, PageHeader, Panel, StatusBadge } from '../ui';
 import type { Tone } from '../ui';
 import { EnrolmentTable } from './flow-builder';
 import { EnrolmentDrawer, FlowDiagram } from './shared';
@@ -162,6 +164,34 @@ export function WorkflowTemplates() {
   </div>;
 }
 
+/** Workspace limit on workflow emails per contact per day (JRN-21). Administrators change it; everyone can see it. */
+function EmailLimitPanel() {
+  const user = useUser();
+  const settings = useResource<AutomationSettings>('/journeys/settings');
+  const action = useAction();
+  const [form, setForm] = useState<AutomationSettings | null>(null);
+  const [synced, setSynced] = useState<AutomationSettings>();
+  if (settings.data && settings.data !== synced) { setSynced(settings.data); setForm(settings.data); }
+  const admin = user.role === 'admin';
+  return <Panel title="Workflow email limit" description="Caps the marketing emails one contact receives from all workflows in a UTC day. Held or skipped emails are logged in each run.">
+    {!form ? <AsyncState loading={settings.loading} error={settings.error} retry={settings.refresh} /> : <form className="ov-stack-sm" onSubmit={event => {
+      event.preventDefault();
+      void action.run(async () => { await api('/journeys/settings', 'PATCH', form); settings.refresh(); }, 'Email limit saved.');
+    }}>
+      <fieldset disabled={!admin} className="ov-form-grid" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        <NumberInput label="Emails per contact per day" isOptional min={1} max={50} isIntegerOnly value={form.maxFlowEmailsPerContactPerDay}
+          description="Leave empty for no limit." onChange={value => setForm({ ...form, maxFlowEmailsPerContactPerDay: value || null })} />
+        <Selector label="When a contact reaches it" value={form.emailCapAction} isDisabled={!admin || !form.maxFlowEmailsPerContactPerDay}
+          options={[{ value: 'wait', label: 'Hold the email until the next day' }, { value: 'skip', label: 'Skip the email and continue' }]}
+          onChange={value => setForm({ ...form, emailCapAction: value === 'skip' ? 'skip' : 'wait' })} />
+      </fieldset>
+      {action.error ? <Banner status="error" title={action.error} /> : null}
+      {admin ? <FormActions><Button type="submit" variant="primary" label="Save email limit" isLoading={action.busy} /></FormActions>
+        : <Text type="supporting" color="secondary">Only an administrator can change this limit.</Text>}
+    </form>}
+  </Panel>;
+}
+
 export function RunHistory() {
   const params = useSearchParams();
   const [status, setStatus] = useState(params.get('status') ?? 'all');
@@ -204,6 +234,7 @@ export function RunHistory() {
             : <Empty title="No runs match" description="Runs appear here as soon as a published workflow enrols someone." />}
       </div>
     </Panel>
+    <EmailLimitPanel />
     {open ? <EnrolmentDrawer id={open} onClose={() => setOpen(undefined)} onChanged={list.refresh} /> : null}
   </div>;
 }

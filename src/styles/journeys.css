@@ -63,6 +63,12 @@
 .ov-journeys-node[data-group="Sales"], .ov-journeys-palette-item[data-group="Sales"] { --ov-node-accent: #7c3aed; }
 .ov-journeys-node[data-group="Integrations"], .ov-journeys-palette-item[data-group="Integrations"] { --ov-node-accent: #475569; }
 .ov-journeys-node[data-group="End"], .ov-journeys-palette-item[data-group="End"] { --ov-node-accent: #c0362c; }
+.ov-journeys-node[data-group="Goals"], .ov-journeys-palette-item[data-group="Goals"] { --ov-node-accent: #15803d; }
+/* Nested condition groups (JRN-17): each level is inset and outlined so AND/OR scopes read at a glance. */
+.ov-journeys-group { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--color-border); border-left: 3px solid #b26a00; border-radius: 10px; background: var(--color-background-surface); min-width: 0; }
+.ov-journeys-group[data-depth="2"] { border-left-color: #2457d6; }
+.ov-journeys-group[data-depth="3"] { border-left-color: #7c3aed; }
+.ov-journeys-rule { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px dashed var(--color-border); min-width: 0; }
 
 /* Issues, logs and lists */
 .ov-journeys-issues { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
