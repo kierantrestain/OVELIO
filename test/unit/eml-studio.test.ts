@@ -221,7 +221,7 @@ test('EML-09 the template factory: every industry × use case compiles with zero
   assert.throws(() => generateTemplate('saas', 'nope'), /No factory template/);
   const list = await call<{ items: { key: string; source: string; industry?: string }[]; industries: unknown[] }>('GET', 'studio/templates');
   assert.ok(list.data.items.some(item => item.source === 'factory' && item.industry === 'ecommerce'));
-  assert.equal(list.data.items.filter(item => item.source === 'curated').length, 24);
+  assert.equal(list.data.items.filter(item => item.source === 'curated').length, emailTemplates.length);
 });
 
 test('EML-10 several brand kits, one default; switching a design re-themes colours, fonts and buttons', async () => {

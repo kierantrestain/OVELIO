@@ -265,3 +265,29 @@ test('SIT-17 published booking buttons resolve the active type on workspace and 
   assert.doesNotMatch(hidden, /Book a demo|\/book\/new-sites-demo/);
   await assert.rejects(pages.publishPage(id, user), /inactive or removed booking type/);
 });
+
+test('SIT-19 the curated gallery has 22+ distinct templates that validate, and new pages start with template SEO and a bound booking type', async () => {
+  const { validatePageTemplate } = await import('../../src/server/sites/templates');
+  assert.ok(pageTemplates.length >= 22, `found ${pageTemplates.length}`);
+  for (const key of ['appointment-booking', 'thank-you-next-steps', 'course-enrolment', 'property-valuation', 'software-download', 'venue-reservation']) {
+    const template = pageTemplate(key)!;
+    assert.ok(template, key);
+    assert.deepEqual(validatePageTemplate(template), [], `${key} validates`);
+    assert.ok(template.seo && template.seo.title.length <= 70 && template.seo.description.length <= 170, `${key} has search metadata`);
+  }
+  const skeleton = (html: string) => [...html.matchAll(/class="ovp-(hero|section)[^"]*" id="([a-z]+)"/g)].map(match => match[2]).join(' ') + html.length;
+  assert.equal(new Set(pageTemplates.map(item => skeleton(item.html))).size, pageTemplates.length, 'no two curated pages are copies');
+
+  const { rows: [type] } = await db.query<{ id: string }>(
+    "INSERT INTO calendar_booking_types (owner_id, slug, name, duration_minutes, created_at) VALUES ($1, 'sit19-first', 'First type', 45, now() - interval '10 years') RETURNING id", [user.id],
+  );
+  const { id } = await pages.createPage({ name: 'SIT-19 clinic', templateKey: 'appointment-booking', slug: 'sit19-clinic' }, user);
+  const page = await pages.getPage(id);
+  assert.equal(page.seoTitle, pageTemplate('appointment-booking')!.seo!.title);
+  const design = await pages.loadDesign(page.designId);
+  assert.equal((design.html.match(new RegExp(`data-ovelio-booking="${type.id}"`, 'g')) ?? []).length, 2, 'both booking buttons bound');
+  await pages.publishPage(id, user);
+  const live = await (await pub.servePage(new Request('http://localhost/s/sit19-clinic'), 'sit19-clinic')).text();
+  assert.match(live, /href="\/book\/sit19-first"/);
+  assert.match(live, /<title>Book a physiotherapy appointment online/);
+});
