@@ -15,6 +15,8 @@ The three existing texts in `deploy/licenses` match their upstream release files
 
 [CycloneDX lockfile inventory](sbom.npm-lock.cdx.json) records the production package resolution. Coverage of optional platform packages, operating system and native libraries, build inputs, bundled assets and actual release files still requires artifact reconciliation.
 
+[Installed npm licence evidence](NPM-LICENCE-EVIDENCE.md) records 387 package and version entries, including local notice hashes and packages absent from the audit installation.
+
 ## Commercial distribution permissions
 
 | Hosted SaaS | Paid licence | Private deployment | White-label | Required notices | Overall |
