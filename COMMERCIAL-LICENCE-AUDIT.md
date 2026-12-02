@@ -11,6 +11,8 @@
 
 [Existing notices](NOTICE.md), [Compose engine pins](compose.yaml) and [npm lockfile](package-lock.json). The console reaches Mautic 7.2.2, Listmonk 6.2.0 and Umami 3.5.0 over HTTP. The existing notices identify upstream source and primary licence terms.
 
+The three existing texts in `deploy/licenses` match their upstream release files byte for byte. [Mautic 7.2.2 licence](https://github.com/mautic/mautic/blob/f28a0120d715a441b7a6e4a688076bd7e725c862/LICENSE.txt), [Listmonk 6.2.0 licence](https://github.com/knadh/listmonk/blob/ef0a75872463f10a4848af6c547d1c057405453a/LICENSE), [Umami 3.5.0 licence](https://github.com/umami-software/umami/blob/d3c62a805beda8643cb468924dda38617fb4c286/LICENSE).
+
 [CycloneDX lockfile inventory](sbom.npm-lock.cdx.json) records the production package resolution. Coverage of optional platform packages, operating system and native libraries, build inputs, bundled assets and actual release files still requires artifact reconciliation.
 
 ## Commercial distribution permissions
