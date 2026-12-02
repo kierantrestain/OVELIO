@@ -23,6 +23,7 @@ COPY --chown=node:node --from=build /app/scripts ./scripts
 COPY --chown=node:node --from=build /app/migrations ./migrations
 COPY --chown=node:node --from=build /app/src ./src
 COPY --chown=node:node --from=build /app/tsconfig.json ./
+COPY --chown=node:node --from=build /app/LICENSE /app/NOTICE.md ./
 USER node
 EXPOSE 3000
 CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"]

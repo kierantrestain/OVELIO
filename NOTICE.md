@@ -20,11 +20,11 @@ The [upstream license texts](deploy/licenses) accompany this repository. [Packag
 
 | Interface library | Release | License and source |
 | --- | --- | --- |
-| Astryx design system (`@astryxdesign/core`, `@astryxdesign/theme-neutral`) | 0.7.17 | [MIT, © Meta Platforms, Inc. and affiliates](https://github.com/meta/astryx) |
+| Astryx design system (`@astryxdesign/core`, `@astryxdesign/theme-neutral`) | 0.7.17 | [MIT text at the upstream 0.7.17 tag](deploy/licenses/Astryx-0.7.17/LICENSE) |
 | StyleX runtime (`@stylexjs/stylex`) | 0.19.2 | [MIT, © Meta Platforms, Inc. and affiliates](https://github.com/facebook/stylex) |
-| Figtree typeface (bundled by the Astryx neutral theme) | — | SIL Open Font License 1.1, text in `node_modules/@astryxdesign/theme-neutral/fonts/figtree.LICENSE.txt` |
+| Figtree typeface (bundled by the Astryx neutral theme) | — | SIL Open Font License 1.1, [full notice from the installed Astryx package](deploy/licenses/Figtree/LICENSE) |
 | Lucide icons (`lucide-react`) | 1.77.0 | [ISC](https://github.com/lucide-icons/lucide) |
-| GrapesJS and `grapesjs-mjml` | 0.23.9 and 1.0.8 | BSD-3-Clause in the pinned package metadata |
+| GrapesJS and `grapesjs-mjml` | 0.23.9 and 1.0.8 | BSD-3-Clause. [GrapesJS notice](deploy/licenses/GrapesJS-0.23.9/LICENSE), [GrapesJS MJML notice](deploy/licenses/GrapesJS-MJML-1.0.8/LICENSE) |
 | MJML | 5.4.1 | MIT in the pinned package metadata |
 | React Flow (`@xyflow/react`) | 12.12.1 | MIT in the pinned package metadata |
 | dnd-kit (`core`, `sortable`, `utilities`) | 6.3.1, 10.0.0, 3.2.2 | MIT in the pinned package metadata |
