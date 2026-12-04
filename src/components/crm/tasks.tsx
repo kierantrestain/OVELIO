@@ -1,6 +1,7 @@
 'use client';
 
-// Sales › Tasks: views by due date, create/edit drawer, complete/reopen, bulk complete and due reminders.
+// Sales › Tasks: views by due date, create/edit drawer, complete/reopen, reschedule, bulk complete/reschedule/reassign
+// and due reminders.
 import '@/styles/crm.css';
 import { BellRing, Plus } from 'lucide-react';
 import NextLink from 'next/link';
@@ -8,12 +9,13 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { CrmTask, TaskPage, TaskView } from '@/contracts/crm';
 import { api, useAction, useResource } from '../client';
 import { AsyncState, Empty, Feedback, PageHeader, Panel, Tabs } from '../ui';
-import { TaskDrawer, TaskLine } from './common';
+import { RescheduleMenu, TaskDrawer, TaskLine, useTeam } from './common';
 
 const views: { value: TaskView; label: string }[] = [
   { value: 'mine', label: 'My tasks' }, { value: 'today', label: 'Today' }, { value: 'overdue', label: 'Overdue' },
@@ -37,6 +39,7 @@ const order = ['Overdue', 'Today', 'Tomorrow', 'This week', 'Later', 'No due dat
 
 export function SalesTasks({ initialCreate = false, initialTask }: { initialCreate?: boolean; initialTask?: string }) {
   const router = useRouter();
+  const { members } = useTeam();
   const [view, setView] = useState<TaskView>('mine');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -72,6 +75,13 @@ export function SalesTasks({ initialCreate = false, initialTask }: { initialCrea
             onChange={checked => setSelected(checked ? openIds : [])} />
           <Button size="sm" label={`Complete ${selected.length || ''} selected`.replace('  ', ' ')} isDisabled={!selected.length} isLoading={action.busy}
             onClick={() => void action.run(async () => { await api('/sales/tasks/bulk-complete', 'POST', { ids: selected }); setSelected([]); tasks.refresh(); }, 'Tasks completed.')} />
+          <RescheduleMenu taskIds={selected} label="Reschedule selected" onDone={() => { setSelected([]); tasks.refresh(); }} />
+          <Selector label="Reassign selected" isLabelHidden size="sm" width={170} placeholder="Reassign to…" value={null as unknown as string} isDisabled={!selected.length || action.busy}
+            options={[{ value: 'none', label: 'Unassigned' }, ...members.map(member => ({ value: member.id, label: member.name }))]}
+            onChange={owner => owner && void action.run(async () => {
+              for (const id of selected) await api(`/sales/tasks/${id}`, 'PATCH', { assigneeId: owner === 'none' ? null : owner });
+              setSelected([]); tasks.refresh();
+            }, 'Tasks reassigned.')} />
         </div> : null}
       </div>
       {!tasks.data ? <AsyncState loading={tasks.loading} error={tasks.error} retry={tasks.refresh} />
@@ -89,6 +99,7 @@ export function SalesTasks({ initialCreate = false, initialTask }: { initialCrea
                   {task.contactId ? <NextLink href={`/crm/contacts/${task.contactId}`}>{task.contactName || 'Contact'}</NextLink> : null}
                   {task.companyId ? <NextLink href={`/crm/companies/${task.companyId}`}>{task.companyName || 'Company'}</NextLink> : null}
                   {task.source.startsWith('sequence:') ? <span>From a sequence</span> : task.source.startsWith('flow:') ? <span>From a workflow</span> : null}
+                  {task.status === 'open' ? <RescheduleMenu taskIds={[task.id]} label="Reschedule" onDone={tasks.refresh} /> : null}
                   {view === 'reminders' ? <Button size="sm" variant="ghost" label="Dismiss reminder"
                     onClick={() => void action.run(async () => { await api(`/sales/tasks/${task.id}/dismiss-reminder`, 'POST'); tasks.refresh(); })} /> : null}
                   {task.status === 'done' ? <Button size="sm" variant="ghost" label="Delete"

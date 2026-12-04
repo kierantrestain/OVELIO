@@ -4,7 +4,7 @@
 // the new-deal drawer, the email composer and the unified timeline.
 import '@/styles/crm.css';
 import {
-  AlarmClock, Building2, CheckCircle2, CircleDot, Mail, MessageSquare, NotebookPen, Phone, Trophy, UserRound, Users, XCircle,
+  AlarmClock, Building2, CalendarClock, CheckCircle2, CircleDot, Mail, MessageSquare, NotebookPen, Phone, Trophy, UserRound, Users, XCircle,
 } from 'lucide-react';
 import NextLink from 'next/link';
 import { useMemo, useState } from 'react';
@@ -13,6 +13,7 @@ import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { DateInput } from '@astryxdesign/core/DateInput';
+import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { DateTimeInput } from '@astryxdesign/core/DateTimeInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
@@ -30,7 +31,7 @@ import { taskTypeLabels } from '@/contracts/crm';
 import type { DirectoryCompany, DirectoryContact } from '@/contracts/platform';
 import { api, request, useAction, useResource } from '../client';
 import { useUser } from '../shell';
-import { Empty, Feedback, FormActions, SlideDrawer, StatusBadge } from '../ui';
+import { Empty, Feedback, FormActions, Modal, SlideDrawer, StatusBadge } from '../ui';
 import type { Tone } from '../ui';
 
 /* ── Formatting ───────────────────────────────────────────────────────── */
@@ -212,8 +213,8 @@ const outcomes: Record<string, string[]> = {
   email: ['Sent', 'Received'],
 };
 
-export function ActivityLogger({ contactId, companyId, dealId, onLogged }: { contactId?: number | null; companyId?: number | null; dealId?: string | null; onLogged: () => void }) {
-  const [type, setType] = useState<ActivityType>('note');
+export function ActivityLogger({ contactId, companyId, dealId, onLogged, initialType = 'note' }: { contactId?: number | null; companyId?: number | null; dealId?: string | null; onLogged: () => void; initialType?: ActivityType }) {
+  const [type, setType] = useState<ActivityType>(initialType);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [outcome, setOutcome] = useState<string | null>(null);
@@ -446,5 +447,47 @@ export function EmailDrawer({ contact, dealId, onClose, onDone }: { contact: { i
       </FormActions>
     </form>}
   </SlideDrawer>;
+}
+
+/* ── Reschedule (OVELIO 3.0) ──────────────────────────────────────────── */
+
+/** 09:00 local time `days` from today; "next week" is the coming Monday. */
+export function morningIn(days: number | 'next-week', from = new Date()) {
+  const date = new Date(from);
+  if (days === 'next-week') date.setDate(date.getDate() + (((8 - date.getDay()) % 7) || 7));
+  else date.setDate(date.getDate() + days);
+  date.setHours(9, 0, 0, 0);
+  return date.toISOString();
+}
+
+/** Quick reschedule for one or more open tasks: tomorrow, next week or a chosen date and time. */
+export function RescheduleMenu({ taskIds, label, onDone, size = 'sm' }: { taskIds: string[]; label: string; onDone: () => void; size?: 'sm' | 'md' }) {
+  const action = useAction();
+  const [picking, setPicking] = useState(false);
+  const [when, setWhen] = useState<string | undefined>();
+  const many = taskIds.length > 1;
+  const move = (dueAt: string, text: string) => void action.run(async () => {
+    for (const id of taskIds) await api(`/sales/tasks/${id}`, 'PATCH', { dueAt });
+    setPicking(false);
+    onDone();
+  }, text);
+  return <>
+    <DropdownMenu button={{ label, size, variant: 'ghost', icon: <CalendarClock size={15} aria-hidden="true" />, isDisabled: !taskIds.length || action.busy }} items={[
+      { label: 'Tomorrow, 9:00', onClick: () => move(morningIn(1), many ? 'Tasks moved to tomorrow.' : 'Task moved to tomorrow.') },
+      { label: 'Next Monday, 9:00', onClick: () => move(morningIn('next-week'), many ? 'Tasks moved to next week.' : 'Task moved to next week.') },
+      { label: 'Pick a date…', onClick: () => setPicking(true) },
+    ]} />
+    {action.error && !picking ? <Text type="supporting" color="secondary" role="alert">{action.error}</Text> : null}
+    {picking ? <Modal title={many ? `Reschedule ${taskIds.length} tasks` : 'Reschedule task'} onClose={() => setPicking(false)}>
+      <form className="ov-stack-sm" onSubmit={event => { event.preventDefault(); if (when) move(new Date(when).toISOString(), many ? 'Tasks rescheduled.' : 'Task rescheduled.'); }}>
+        <DateTimeInput label="New due date and time" isRequired value={when as never} onChange={value => setWhen(value ?? undefined)} />
+        <Feedback error={action.error} />
+        <FormActions>
+          <Button label="Cancel" onClick={() => setPicking(false)} />
+          <Button type="submit" variant="primary" label="Reschedule" isDisabled={!when} isLoading={action.busy} />
+        </FormActions>
+      </form>
+    </Modal> : null}
+  </>;
 }
 

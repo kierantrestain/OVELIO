@@ -9,7 +9,7 @@ import {
 import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Download, Filter, Flame, LayoutGrid, MoreHorizontal, Plus, Rows3, Trophy, XCircle } from 'lucide-react';
+import { ArrowRight, Download, Filter, Flame, LayoutGrid, MoreHorizontal, Plus, Rows3, Trophy, XCircle } from 'lucide-react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
@@ -51,7 +51,13 @@ function filterQuery(filters: Filters, pipelineId?: string) {
 
 type Columns = Record<string, Deal[]>;
 
-function DealCard({ deal, overlay, onClose }: { deal: Deal; overlay?: boolean; onClose?: (deal: Deal, outcome: 'won' | 'lost') => void }) {
+type MoveTarget = { id: string; name: string };
+
+function DealCard({ deal, overlay, onClose, moveTargets = [], onMove }: {
+  deal: Deal; overlay?: boolean; onClose?: (deal: Deal, outcome: 'won' | 'lost') => void;
+  /** Open stages other than the card's own: the keyboard and touch alternative to dragging. */
+  moveTargets?: MoveTarget[]; onMove?: (deal: Deal, stageId: string) => void;
+}) {
   const sortable = useSortable({ id: deal.id, data: { stageId: deal.stageId } });
   const style = overlay ? undefined : { transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition };
   const who = [deal.companyName, deal.contactName].filter(Boolean).join(' · ');
@@ -65,6 +71,8 @@ function DealCard({ deal, overlay, onClose }: { deal: Deal; overlay?: boolean; o
       {onClose && !overlay ? <div onMouseDown={event => event.stopPropagation()} onTouchStart={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
         <DropdownMenu button={{ label: `Actions for ${deal.name}`, isIconOnly: true, icon: <MoreHorizontal size={16} />, variant: 'ghost', size: 'sm' }} hasChevron={false} items={[
           { label: 'Open deal', href: `/sales/deals/${deal.id}` },
+          ...(onMove && moveTargets.length ? [{ type: 'section' as const, title: 'Move to stage', items: moveTargets.filter(stage => stage.id !== deal.stageId)
+            .map(stage => ({ label: stage.name, icon: <ArrowRight size={14} />, onClick: () => onMove(deal, stage.id) })) }] : []),
           { label: 'Mark as won', icon: <Trophy size={14} />, onClick: () => onClose(deal, 'won') },
           { label: 'Mark as lost', icon: <XCircle size={14} />, onClick: () => onClose(deal, 'lost') },
         ]} />
@@ -93,7 +101,10 @@ function DealCard({ deal, overlay, onClose }: { deal: Deal; overlay?: boolean; o
   </div>;
 }
 
-function Column({ column, deals, currency, onClose }: { column: BoardColumn; deals: Deal[]; currency: string; onClose: (deal: Deal, outcome: 'won' | 'lost') => void }) {
+function Column({ column, deals, currency, onClose, moveTargets, onMove, onCreate }: {
+  column: BoardColumn; deals: Deal[]; currency: string; onClose: (deal: Deal, outcome: 'won' | 'lost') => void; moveTargets: MoveTarget[]; onMove: (deal: Deal, stageId: string) => void;
+  onCreate?: (stageId: string) => void;
+}) {
   const { setNodeRef, isOver } = useDroppable({ id: 'column:' + column.stage.id, data: { stageId: column.stage.id } });
   const total = deals.reduce((sum, deal) => sum + deal.amount, 0);
   const weighted = deals.reduce((sum, deal) => sum + deal.weightedAmount, 0);
@@ -107,9 +118,11 @@ function Column({ column, deals, currency, onClose }: { column: BoardColumn; dea
     </header>
     <div ref={setNodeRef} className="ov-crm-cards">
       <SortableContext items={deals.map(deal => deal.id)} strategy={verticalListSortingStrategy}>
-        {deals.map(deal => <DealCard key={deal.id} deal={deal} onClose={onClose} />)}
+        {deals.map(deal => <DealCard key={deal.id} deal={deal} onClose={onClose} moveTargets={moveTargets} onMove={onMove} />)}
       </SortableContext>
       {!deals.length ? <div className="ov-crm-empty-col">Drop a deal here</div> : null}
+      {onCreate && column.stage.outcome === 'open' ? <Button size="sm" variant="ghost" icon={<Plus size={14} />} label={`Add deal in ${column.stage.name}`}
+        onClick={() => onCreate(column.stage.id)} /> : null}
     </div>
   </section>;
 }
@@ -121,7 +134,7 @@ function OutcomeZone({ outcome }: { outcome: 'won' | 'lost' }) {
   </div>;
 }
 
-function Board({ board, onChanged, onNotice }: { board: DealBoard; onChanged: () => void; onNotice: (text: string) => void }) {
+function Board({ board, onChanged, onNotice, onCreate }: { board: DealBoard; onChanged: () => void; onNotice: (text: string) => void; onCreate?: (stageId: string) => void }) {
   const toast = useToast();
   const initial = useMemo(() => Object.fromEntries(board.columns.map(column => [column.stage.id, column.deals])) as Columns, [board]);
   const [columns, setColumns] = useState<Columns>(initial);
@@ -156,6 +169,24 @@ function Board({ board, onChanged, onNotice }: { board: DealBoard; onChanged: ()
       fail(error);
     }
   }
+
+  /** Menu move (keyboard and touch alternative to dragging): the deal goes to the top of the chosen stage. */
+  async function moveTo(deal: Deal, stageId: string) {
+    const from = find(deal.id);
+    if (!from || from === stageId) return;
+    snapshot.current = columns;
+    const stage = board.pipeline.stages.find(item => item.id === stageId);
+    const target = columns[stageId] ?? [];
+    setColumns(current => ({ ...current, [from]: current[from].filter(item => item.id !== deal.id), [stageId]: [{ ...deal, stageId, stageName: stage?.name ?? deal.stageName }, ...target] }));
+    try {
+      await api(`/sales/deals/${deal.id}/move`, 'POST', { stageId, previousId: null, nextId: target[0]?.id ?? null });
+      onNotice(`${deal.name} moved to ${stage?.name}.`);
+      onChanged();
+    } catch (error) {
+      fail(error);
+    }
+  }
+  const moveTargets = board.pipeline.stages.filter(stage => stage.outcome === 'open').map(stage => ({ id: stage.id, name: stage.name }));
 
   function onDragStart(event: DragStartEvent) {
     snapshot.current = columns;
@@ -223,7 +254,8 @@ function Board({ board, onChanged, onNotice }: { board: DealBoard; onChanged: ()
       accessibility={{ screenReaderInstructions: { draggable: 'To pick up a deal, press space or enter. Use the arrow keys to move it between stages or up and down a column. Press space or enter again to drop it, or escape to cancel.' } }}>
       <div className="ov-crm-board" role="region" aria-label={`${board.pipeline.name} board`}>
         {board.columns.map(column => <Column key={column.stage.id} column={column} deals={columns[column.stage.id] ?? []} currency={board.pipeline.currency}
-          onClose={canClose ? (deal, outcome) => outcome === 'lost' ? setLost(deal) : void close(deal, 'won') : () => onNotice('Add Won and Lost stages to this pipeline in Sales › Pipelines first.')} />)}
+          onClose={canClose ? (deal, outcome) => outcome === 'lost' ? setLost(deal) : void close(deal, 'won') : () => onNotice('Add Won and Lost stages to this pipeline in Settings › Pipelines first.')}
+          moveTargets={moveTargets} onMove={(deal, stageId) => void moveTo(deal, stageId)} onCreate={onCreate} />)}
       </div>
       {activeId && canClose ? <div className="ov-crm-dropzones"><OutcomeZone outcome="won" /><OutcomeZone outcome="lost" /></div> : null}
       <DragOverlay>{active ? <DealCard deal={active} overlay /> : null}</DragOverlay>
@@ -369,7 +401,7 @@ export function SalesDeals({ initialCreate = false, initialView = 'board' }: { i
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const [creating, setCreating] = useState(initialCreate);
+  const [creating, setCreating] = useState<boolean | string>(initialCreate);
   const [notice, setNotice] = useState('');
   const items = pipelines.data?.items ?? [];
   const current = pipelineId || items.find(item => item.isDefault)?.id || items[0]?.id || '';
@@ -433,10 +465,10 @@ export function SalesDeals({ initialCreate = false, initialView = 'board' }: { i
         <span><strong>{money(totals.weighted, currency)}</strong> weighted <Estimate /></span>
       </div> : null}
       {!board.data ? <AsyncState loading={board.loading} error={board.error} retry={board.refresh} />
-        : board.data.columns.length ? <Board board={board.data} onChanged={board.refresh} onNotice={setNotice} />
+        : board.data.columns.length ? <Board board={board.data} onChanged={board.refresh} onNotice={setNotice} onCreate={stageId => setCreating(stageId)} />
           : <Panel><Empty title="This pipeline has no stages for these deals" action={<Button label="Edit pipelines" href="/sales/pipelines" />} /></Panel>}
     </> : current ? <DealTable pipelineId={current} filters={filters} pipelines={items} onApplyFilters={next => { setFilters(next); setSearch(next.q); }} /> : null}
-    {creating && items.length ? <DealDrawer pipelines={items} defaults={{ pipelineId: current }} onClose={() => setCreating(false)}
+    {creating && items.length ? <DealDrawer key={String(creating)} pipelines={items} defaults={{ pipelineId: current, stageId: typeof creating === 'string' ? creating : undefined }} onClose={() => setCreating(false)}
       onCreated={deal => { setCreating(false); setNotice(`${deal.name} created.`); board.refresh(); router.replace(view === 'table' ? '/sales?view=table' : '/sales', { scroll: false }); }} /> : null}
   </div>;
 }
