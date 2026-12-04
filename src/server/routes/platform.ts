@@ -9,6 +9,8 @@ import { isDevPreviewMode } from '../dev-preview';
 import { searchCompanies, searchContacts } from '../directory';
 import { listEvents } from '../events';
 import { laneModules } from '../platform/modules';
+import { readBody } from '../http';
+import { chooseSetupStep, setupState } from '../setup';
 import { route } from './shared';
 import type { Entry } from './shared';
 
@@ -52,6 +54,13 @@ async function globalSearch(query: string, role: Role, user: Parameters<typeof l
 }
 
 export const platformEndpoints: Entry[] = [
+  // OVELIO 3.0 first-run setup (O3A-): state from the workspace's real configuration; admins skip, resume or confirm steps.
+  route('GET', /^platform\/setup$/, async ({ request, user }) => setupState(user, new URL(request.url).origin), 'admin'),
+  route('POST', /^platform\/setup\/([a-z]+)$/, async ({ request, params, user }) => {
+    const { choice } = await readBody(request, z.object({ choice: z.enum(['skip', 'confirm', 'resume']) }));
+    await chooseSetupStep(params[0], choice, user);
+    return setupState(user, new URL(request.url).origin);
+  }, 'admin'),
   route('GET', /^platform\/status$/, async () => ({
     preview: isDevPreviewMode(),
     database: usesEmbeddedDatabase() ? 'embedded' : 'postgresql',

@@ -2,7 +2,7 @@
 
 // Per-user workspace chrome (Product Engineering): environment indicator, notification bell, starred and recent
 // records, and display preferences. Mounted by the shell; Overview reads the same context.
-import { Bell, Check, Database, Rows3, Rows4, Star } from 'lucide-react';
+import { Bell, Check, Database, Keyboard, Rows3, Rows4, Star } from 'lucide-react';
 import NextLink from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
@@ -135,7 +135,7 @@ export function StarToggle() {
 }
 
 /** The user's avatar opens display preferences. */
-export function AccountMenu({ user }: { user: User }) {
+export function AccountMenu({ user, onShortcuts }: { user: User; onShortcuts?: () => void }) {
   const { preferences, savePreferences } = useWorkspace();
   const pick = (density: Preferences['density']) => () => { void savePreferences({ density }); };
   return <DropdownMenu hasChevron={false}
@@ -147,5 +147,9 @@ export function AccountMenu({ user }: { user: User }) {
         { label: 'Comfortable', icon: preferences.density === 'comfortable' ? <Check size={14} /> : <Rows3 size={14} />, onClick: pick('comfortable') },
         { label: 'Compact', icon: preferences.density === 'compact' ? <Check size={14} /> : <Rows4 size={14} />, onClick: pick('compact') },
       ],
-    }]} />;
+    }, ...(onShortcuts ? [{
+      type: 'section' as const,
+      title: 'Help',
+      items: [{ label: 'Keyboard shortcuts (?)', icon: <Keyboard size={14} />, onClick: onShortcuts }],
+    }] : [])]} />;
 }

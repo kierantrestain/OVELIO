@@ -3,12 +3,13 @@
 // The side navigation shows each workspace's primary pages (`primary: true`); every page of the active workspace
 // is listed in the page's sub-navigation. Breadcrumbs, the command palette and the Create menu read this file.
 import {
-  BarChart3, Globe, House, Megaphone, Settings2, UsersRound, Workflow,
+  BarChart3, Building2, CalendarDays, FormInput, Globe, House, Inbox, LayoutTemplate, ListChecks, Mail, Megaphone, PanelsTopLeft,
+  Settings2, SquareKanban, Target, UsersRound, Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Role } from '@/contracts';
 
-export type NavLeaf = { label: string; href: string; role?: Role; aliases?: string[]; primary?: boolean; group?: string };
+export type NavLeaf = { label: string; href: string; role?: Role; aliases?: string[]; primary?: boolean; group?: string; icon?: LucideIcon };
 export type Workspace = {
   id: 'home' | 'crm' | 'marketing' | 'sites' | 'automations' | 'reports' | 'settings';
   label: string;
@@ -24,7 +25,7 @@ export const workspaces: Workspace[] = [
     id: 'home', label: 'Home', href: '/my-work', icon: House, role: 'analyst',
     description: 'Your day: tasks, leads, deals and messages that need you.',
     items: [
-      { label: 'My work', href: '/my-work', primary: true, aliases: ['today', 'home', 'dashboard', 'to-do'] },
+      { label: 'My work', href: '/my-work', primary: true, icon: House, aliases: ['today', 'home', 'dashboard', 'to-do'] },
       { label: 'Overview', href: '/overview', aliases: ['kpi', 'summary', 'pulse'] },
       { label: 'Get set up', href: '/setup', role: 'admin', aliases: ['onboarding', 'getting started', 'first run', 'checklist'] },
     ],
@@ -33,13 +34,13 @@ export const workspaces: Workspace[] = [
     id: 'crm', label: 'CRM', href: '/crm', icon: UsersRound, role: 'marketer',
     description: 'Contacts, companies, leads, deals and the follow-ups that close them.',
     items: [
-      { label: 'Contacts', href: '/crm', primary: true, group: 'Records', aliases: ['people', 'customers'] },
-      { label: 'Companies', href: '/crm/companies', primary: true, group: 'Records', aliases: ['accounts', 'organisations', 'b2b'] },
-      { label: 'Leads', href: '/crm/leads', primary: true, group: 'Records', aliases: ['qualification', 'prospects', 'inbound', 'mql', 'sql'] },
-      { label: 'Deals', href: '/sales', primary: true, group: 'Sales', aliases: ['pipeline', 'kanban', 'opportunities'] },
-      { label: 'Tasks', href: '/sales/tasks', primary: true, group: 'Sales', aliases: ['to-do', 'follow-ups', 'reminders', 'activities'] },
-      { label: 'Inbox', href: '/sales/inbox', primary: true, group: 'Sales', aliases: ['email', 'gmail', 'outlook', 'conversations'] },
-      { label: 'Calendar', href: '/sales/calendar', primary: true, group: 'Sales', aliases: ['appointments', 'booking', 'meetings', 'availability'] },
+      { label: 'Contacts', href: '/crm', primary: true, icon: UsersRound, group: 'Records', aliases: ['people', 'customers'] },
+      { label: 'Companies', href: '/crm/companies', primary: true, icon: Building2, group: 'Records', aliases: ['accounts', 'organisations', 'b2b'] },
+      { label: 'Leads', href: '/crm/leads', primary: true, icon: Target, group: 'Records', aliases: ['qualification', 'prospects', 'inbound', 'mql', 'sql'] },
+      { label: 'Deals', href: '/sales', primary: true, icon: SquareKanban, group: 'Sales', aliases: ['pipeline', 'kanban', 'opportunities'] },
+      { label: 'Tasks', href: '/sales/tasks', primary: true, icon: ListChecks, group: 'Sales', aliases: ['to-do', 'follow-ups', 'reminders', 'activities'] },
+      { label: 'Inbox', href: '/sales/inbox', primary: true, icon: Inbox, group: 'Sales', aliases: ['email', 'gmail', 'outlook', 'conversations'] },
+      { label: 'Calendar', href: '/sales/calendar', primary: true, icon: CalendarDays, group: 'Sales', aliases: ['appointments', 'booking', 'meetings', 'availability'] },
       { label: 'Sequences', href: '/sales/sequences', group: 'Sales', aliases: ['cadences', 'outreach', 'follow-up emails'] },
       { label: 'Proposals', href: '/sales/proposals', group: 'Revenue', aliases: ['quotes', 'quotations', 'estimates', 'contracts', 'e-signature'] },
       { label: 'Invoices', href: '/sales/invoices', group: 'Revenue', aliases: ['billing', 'payments', 'stripe', 'refunds'] },
@@ -54,9 +55,9 @@ export const workspaces: Workspace[] = [
     id: 'marketing', label: 'Marketing', href: '/marketing/emails', icon: Megaphone, role: 'marketer',
     description: 'Newsletters, campaigns, templates and brand.',
     items: [
-      { label: 'Newsletters', href: '/marketing/emails', primary: true, aliases: ['emails', 'broadcasts', 'sends', 'newsletter studio'] },
-      { label: 'Campaigns', href: '/marketing', primary: true, aliases: ['initiatives', 'launches', 'calendar', 'kits'] },
-      { label: 'Templates', href: '/marketing/templates', primary: true, aliases: ['gallery', 'designs', 'layouts'] },
+      { label: 'Newsletters', href: '/marketing/emails', primary: true, icon: Mail, aliases: ['emails', 'broadcasts', 'sends', 'newsletter studio'] },
+      { label: 'Campaigns', href: '/marketing', primary: true, icon: Megaphone, aliases: ['initiatives', 'launches', 'calendar', 'kits'] },
+      { label: 'Templates', href: '/marketing/templates', primary: true, icon: LayoutTemplate, aliases: ['gallery', 'designs', 'layouts'] },
       { label: 'Mailing lists', href: '/marketing/lists', aliases: ['subscribers', 'lists'] },
       { label: 'Brand kit', href: '/marketing/brand', aliases: ['logo', 'colours', 'fonts', 'blocks'] },
       { label: 'Media', href: '/marketing/media', aliases: ['images', 'uploads', 'files'] },
@@ -68,8 +69,8 @@ export const workspaces: Workspace[] = [
     id: 'sites', label: 'Sites & Forms', href: '/sites', icon: Globe, role: 'marketer',
     description: 'Landing pages, funnels, forms and publishing.',
     items: [
-      { label: 'Landing pages', href: '/sites', primary: true, aliases: ['pages', 'website', 'builder'] },
-      { label: 'Forms', href: '/sites/forms', primary: true, aliases: ['lead capture', 'submissions', 'sign-up'] },
+      { label: 'Landing pages', href: '/sites', primary: true, icon: PanelsTopLeft, aliases: ['pages', 'website', 'builder'] },
+      { label: 'Forms', href: '/sites/forms', primary: true, icon: FormInput, aliases: ['lead capture', 'submissions', 'sign-up'] },
       { label: 'Funnels', href: '/sites/funnels', aliases: ['steps', 'conversion path'] },
       { label: 'Domains', href: '/sites/domains', aliases: ['custom domain', 'subdomain', 'publishing'] },
       { label: 'Downloads', href: '/sites/assets', aliases: ['assets', 'lead magnets', 'files'] },
@@ -81,7 +82,7 @@ export const workspaces: Workspace[] = [
     id: 'automations', label: 'Automation', href: '/automations', icon: Workflow, role: 'marketer',
     description: 'Workflows that act on forms, deals, emails and visits.',
     items: [
-      { label: 'Workflows', href: '/automations', primary: true, aliases: ['journeys', 'flows', 'nurture'] },
+      { label: 'Workflows', href: '/automations', primary: true, icon: Workflow, aliases: ['journeys', 'flows', 'nurture'] },
       { label: 'Templates', href: '/automations/templates', aliases: ['recipes', 'playbooks'] },
       { label: 'Run history', href: '/automations/runs', aliases: ['logs', 'enrolments', 'failures'] },
       { label: 'Journey emails', href: '/automations/emails', aliases: ['drip', 'automated emails'] },
@@ -93,7 +94,7 @@ export const workspaces: Workspace[] = [
     id: 'reports', label: 'Reports', href: '/analytics', icon: BarChart3, role: 'analyst',
     description: 'Revenue, pipeline, marketing and website performance.',
     items: [
-      { label: 'Executive', href: '/analytics', primary: true, aliases: ['dashboard', 'kpi', 'summary', 'analytics'] },
+      { label: 'Executive', href: '/analytics', primary: true, icon: BarChart3, aliases: ['dashboard', 'kpi', 'summary', 'analytics'] },
       { label: 'Sales', href: '/analytics/sales', aliases: ['pipeline', 'win rate', 'revenue'] },
       { label: 'Marketing', href: '/analytics/marketing', aliases: ['email performance', 'campaign roi', 'leads'] },
       { label: 'Attribution', href: '/analytics/attribution', aliases: ['first touch', 'last touch', 'linear'] },

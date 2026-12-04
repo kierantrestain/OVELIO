@@ -48,7 +48,7 @@ Shared files a workstream needs changed (nav entries, contracts used by another 
 | Slice | Status | Evidence |
 |---|---|---|
 | 0 Baseline, capture script, IA | in progress | §1 |
-| A Foundation | not started | |
+| A Foundation | in progress | Green tokens, grouped side navigation, workspace sub-navigation, `?`/`/`/`g x` shortcuts, `/setup` with live status (O3A-01..04) |
 | B CRM | not started | |
 | C Newsletter | not started | |
 | D Landing pages | not started | |
@@ -59,7 +59,7 @@ Shared files a workstream needs changed (nav entries, contracts used by another 
 
 | ID | Severity | Area | Defect | Status |
 |---|---|---|---|---|
-| DEF-01 | Medium | Shell | 2.0 handover: mobile layout reported as chosen on load (Astryx shell live resize). To reproduce in O3F. | open |
+| DEF-01 | Medium | Shell | 2.0 handover: mobile layout reported as chosen on load. Not reproduced on Astryx 0.7.17: resizing 1440→390→1440 switches to and from the mobile navigation without reload (Playwright, [after/a/crm-after-live-resize-390.png](../release/evidence/ovelio-3/after/a/crm-after-live-resize-390.png)). | not reproduced |
 | DEF-02 | Low | Accessibility | 10 visible controls without an accessible name at baseline: `/sales/revenue` textarea, `/sales/tasks`, `/sales/proposals`, `/analytics/website` buttons at tablet/mobile. | open |
 | DEF-03 | High | Templates | Page templates present invented companies, statistics ("£1.2bn assets under advice"), named testimonials and client logos as page content. | open |
 | DEF-04 | Medium | Newsletter | Create-campaign flow is a modal: closing it loses every choice; no resumable draft; subject edits mutate the shared design. | open |
