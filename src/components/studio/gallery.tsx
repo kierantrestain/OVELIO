@@ -80,7 +80,7 @@ export function Thumb({ path, label, onOpen }: { path: string; label: string; on
     return () => { active = false; };
   }, [visible, path]);
   const body = html ? <iframe title={`Thumbnail of ${label}`} sandbox="" srcDoc={html} loading="lazy" tabIndex={-1} aria-hidden="true" />
-    : <span className="ov-studio-thumb-empty" aria-hidden="true">{failed ? 'Preview unavailable' : 'Loading preview…'}</span>;
+    : <span className="ov-studio-thumb-empty" aria-hidden="true" data-status={failed ? 'Preview unavailable' : 'Loading preview…'} />; // shown by CSS so the button's name stays its label (WCAG 2.5.3)
   return <div ref={ref} className="ov-studio-thumb-wrap">
     {onOpen ? <button type="button" className="ov-studio-thumb" onClick={onOpen} aria-label={`Preview ${label}`}>{body}</button> : <div className="ov-studio-thumb">{body}</div>}
   </div>;
