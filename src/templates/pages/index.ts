@@ -302,8 +302,14 @@ export const pageTemplates: PageTemplate[] = definitions.map(item => ({
   html: item.body(item.theme), css: kitCss(item.theme) + (item.extraCss ?? ''),
 }));
 
+function withoutSignature(page: (typeof cataloguePages)[number]): PageTemplate {
+  const { signature, ...rest } = page;
+  void signature;
+  return rest;
+}
+
 /** Curated templates, the 2.0 factory's generated ones (./factory) and the 3.0 catalogue (./catalogue). */
-export const allPageTemplates: PageTemplate[] = [...pageTemplates, ...buildFactoryTemplates(), ...cataloguePages.map(({ signature: _signature, ...page }) => page)];
+export const allPageTemplates: PageTemplate[] = [...pageTemplates, ...buildFactoryTemplates(), ...cataloguePages.map(withoutSignature)];
 
 export function pageTemplate(key: string): PageTemplate | null {
   if (key === 'blank') return blankTemplate;
