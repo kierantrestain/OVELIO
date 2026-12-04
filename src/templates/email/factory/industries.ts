@@ -70,7 +70,7 @@ export const industries: IndustryConfig[] = [
   {
     key: 'ecommerce', label: 'E-commerce', style: 'commerce', heroVariant: 0, offering: 'store', audience: 'shoppers',
     features: [
-      { title: 'Free delivery', body: 'On every order over £40.' },
+      { title: 'Free delivery', body: 'On orders over your free-delivery threshold.' },
       { title: '30-day returns', body: 'Changed your mind? No problem.' },
       { title: 'Loyalty points', body: 'Earn on every order, spend on anything.' },
     ],

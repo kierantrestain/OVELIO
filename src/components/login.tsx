@@ -46,7 +46,7 @@ export function LoginForm({
         event.preventDefault();
         void run(async () => {
           await request('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(values) });
-          router.replace('/overview');
+          router.replace('/my-work');
           router.refresh();
         });
       }}>
@@ -71,7 +71,7 @@ export function LoginForm({
           isDisabled={busy}
           onClick={() => void devLogin.run(async () => {
             await request('/api/auth/dev-login', { method: 'POST' });
-            router.replace('/overview');
+            router.replace('/my-work');
             router.refresh();
           })}
         />

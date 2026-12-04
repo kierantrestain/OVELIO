@@ -1,3 +1,35 @@
+# OVELIO 3.0.0 (release candidate, awaiting owner UAT)
+
+OVELIO 3.0 reorganises the product around everyday work and makes the newsletter, landing page and template tools
+usable without training. It upgrades a 2.0 installation in place: migrations 080–094 are additive, every 2.0 URL still
+works, and backups taken on 2.0 restore on 2.0 (rollback). Tracker: [OVELIO-3-TRACKER.md](../rebuild/OVELIO-3-TRACKER.md).
+
+- **Navigation**: seven workspaces (Home, CRM, Marketing, Sites & Forms, Automation, Reports, Settings) with grouped
+  side navigation and a page sub-navigation; rare CRM configuration lives under Settings › CRM setup at its old URL.
+  Keyboard shortcuts: Ctrl/Cmd+K or `/` to search, `?` for the shortcut list, `g` then a letter to jump.
+- **First run**: `/setup` shows what is configured (company, brand, contacts, pipeline, mailbox, sending, first
+  campaign) from live data, with skip and resume. Sign-in lands on **My work**.
+- **CRM**: My work (today's tasks, follow-ups, deals at risk); Leads with qualify, disqualify and convert to contact and
+  deal; table column chooser; Log call / Log meeting; move a deal to a stage from its menu; add a deal in a pipeline
+  column; task reschedule and bulk reassign.
+- **Newsletters**: a newsletter is a saved draft from the first click: Design → Audience → Review → Schedule, resumable
+  from the list. Review blocks on template placeholders, starter text, placeholder links, a missing unsubscribe link or
+  postal address, an empty audience or a past send time. Launch snapshots the content and is safe to retry. Sender
+  name and Reply-To. The Email Studio has a **Write** tab for editing words, buttons and images as plain fields.
+- **Landing pages**: template gallery with industry, use case and layout filters, favourites and desktop/tablet/phone
+  preview; one-click "Use template"; Insert panel and a section toolbar (move, duplicate, save, delete); saved sections;
+  the same publish checks in the builder and on the server.
+- **Templates and kits**: 313 email templates, 252 landing pages, 152 page sections and 50 starter campaign kits.
+  Templates contain no invented customers, figures, prices or testimonials; such content is a marked placeholder that
+  publishing and sending refuse until it is replaced. A kit creates draft campaign, form, pages, emails and an
+  unpublished workflow, and never sends.
+
+**Upgrade**: back up with `deploy/backup.sh`, replace the image, start the stack; the `migrate` service applies 080+.
+**Known limitations and blockers**: no live provider was exercised (see the
+[live-provider matrix](evidence/ovelio-3/live-providers.md)); newsletter list exclusions, recurring editions, A/B
+subject tests and a public archive are not built; CRM XLSX import and a quick-add drawer are not built; custom page
+domains need real DNS/HTTPS verification.
+
 # OVELIO 2.0.0
 
 OVELIO 2.0 is a self-hosted CRM, sales, marketing, automation and analytics platform in eight workspaces, deployed as one

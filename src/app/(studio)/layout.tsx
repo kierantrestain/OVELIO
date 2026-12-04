@@ -8,6 +8,6 @@ import { isDevPreviewMode } from '@/server/dev-preview';
 export default async function StudioLayout({ children }: { children: ReactNode }) {
   const user = await currentUser();
   if (!user) redirect('/login');
-  if (user.role === 'analyst') redirect('/overview');
+  if (user.role === 'analyst') redirect('/my-work');
   return <StudioFrame user={user} devPreview={isDevPreviewMode()}>{children}</StudioFrame>;
 }

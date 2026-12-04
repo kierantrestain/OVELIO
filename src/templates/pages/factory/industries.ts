@@ -41,10 +41,10 @@ export const industries: IndustryContent[] = [
       { title: 'Act on signals', text: 'Alerts and dashboards for every team.' },
     ],
     story: { eyebrow: 'Account health', title: 'See risk and expansion in one score', text: 'Lumen blends usage depth, breadth and recency into a health score per account, so your team knows exactly who to call this week.', bullets: ['Weekly health digest', 'Churn-risk alerts', 'Upgrade-ready accounts'] },
-    cta: { title: 'See your product data in Lumen today', lead: 'Free for up to 10,000 monthly users. No credit card.', label: 'Start free' },
+    cta: { title: 'See your product data in Lumen today', lead: 'Free to start. No credit card.', label: 'Start free' },
     waitlist: { pill: 'AI insights · early access', title: 'Ask your product data anything', lead: 'Lumen Copilot answers product questions in plain English, with charts you can trust.', note: 'Early access opens to the waitlist first.' },
     magnet: {
-      eyebrow: 'Free benchmark report', title: 'The 2027 product adoption benchmarks', lead: 'Activation, retention and expansion benchmarks from 2,400 SaaS products.',
+      eyebrow: 'Free benchmark report', title: 'The 2027 product adoption benchmarks', lead: 'Activation, retention and expansion benchmarks for SaaS products.',
       bullets: ['Benchmarks by company size', 'Activation metrics that predict retention', 'A 30-day improvement plan'],
       inside: [{ title: 'Activation', text: 'What great first-week usage looks like.' }, { title: 'Retention', text: 'Curves by segment and price point.' }, { title: 'Expansion', text: 'The usage signals that precede upgrades.' }],
     },
@@ -110,7 +110,7 @@ export const industries: IndustryContent[] = [
     industry: 'E-commerce', slug: 'ecommerce', brand: 'Kindred Home', links: ['Shop', 'Story', 'Reviews'],
     eyebrow: 'Sustainable homeware', headline: 'Beautiful basics, made to last',
     lead: 'Linen, ceramics and kitchenware made by small workshops in Portugal, delivered plastic-free to your door.',
-    bullets: ['Free UK delivery over £50', '100-night returns', 'Carbon-neutral shipping'],
+    bullets: ['Free UK delivery options', 'Easy returns', 'Carbon-neutral shipping'],
     logosTitle: 'As featured in', logos: ['THE EDIT', 'HOUSE & CO', 'MAKERS', 'LIVING', 'DWELL'],
     features: {
       title: 'Why customers come back', lead: 'Quality you can feel, from people you can trust.',
@@ -142,7 +142,7 @@ export const industries: IndustryContent[] = [
       { title: 'Live with it', text: '100 nights to decide you love it.' },
     ],
     story: { eyebrow: 'Our makers', title: 'Made by people we know by name', text: 'Every piece comes from one of six family workshops in northern Portugal. We pay above fair-trade rates and publish every factory we use.', bullets: ['Published supply chain', 'Fair wages audited yearly', 'Small-batch production'] },
-    cta: { title: 'Get 10% off your first order', lead: 'Join our list for new collections, care guides and members-only offers.', label: 'Claim my discount' },
+    cta: { title: 'A welcome offer on your first order', lead: 'Join our list for new collections, care guides and members-only offers.', label: 'Claim my discount' },
     waitlist: { pill: 'Coming in March', title: 'The Coastal collection is almost here', lead: 'Hand-glazed ceramics inspired by the Atlantic coast. Waitlist members shop 48 hours early.', note: 'First batch limited to 800 pieces.' },
     magnet: {
       eyebrow: 'Free care guide', title: 'The linen care guide', lead: 'Keep linen soft, bright and lasting for decades with our makers’ own tips.',
@@ -159,13 +159,13 @@ export const industries: IndustryContent[] = [
   {
     industry: 'Events', slug: 'events', brand: 'Momentum Summit', links: ['Speakers', 'Agenda', 'Tickets'],
     eyebrow: '22–23 April 2027 · Manchester', headline: 'Two days that move your career forward',
-    lead: 'Momentum brings 1,500 marketers and growth leaders together for practical talks, workshops and the best hallway track in Europe.',
+    lead: 'Momentum brings marketers and growth leaders together for practical talks, workshops and time to meet peers.',
     bullets: ['60 speakers across four stages', 'Hands-on workshops', 'Curated networking'],
     logosTitle: 'Past speakers came from', logos: ['ATLAS', 'BEACON', 'CIRRUS', 'DELTA', 'EMBER'],
     features: {
       title: 'Why attendees return', lead: 'Practical talks, real numbers, no sales pitches.',
       items: [
-        { icon: 'users', title: 'The right people', text: '1,500 practitioners from growth, brand and product.' },
+        { icon: 'users', title: 'The right people', text: 'Practitioners from growth, brand and product.' },
         { icon: 'book', title: 'Practical sessions', text: 'Every talk ends with a playbook you can use on Monday.' },
         { icon: 'calendar', title: 'Curated meetings', text: 'Book one-to-one meetings with peers before you arrive.' },
       ],
@@ -184,7 +184,7 @@ export const industries: IndustryContent[] = [
     faq: [
       { q: 'Where is the venue?', a: 'Manchester Central, a five-minute walk from Deansgate station, with step-free access throughout.' },
       { q: 'Can I transfer my ticket?', a: 'Yes, free of charge until 14 days before the event.' },
-      { q: 'Are there group discounts?', a: 'Groups of five or more save 15%. Contact us for larger teams.' },
+      { q: 'Are there group discounts?', a: 'Yes. Contact us for group rates.' },
     ],
     steps: [
       { title: 'Pick your ticket', text: 'Online, Conference or VIP.' },
@@ -192,7 +192,7 @@ export const industries: IndustryContent[] = [
       { title: 'Join us in Manchester', text: 'Two days of talks, workshops and people.' },
     ],
     story: { eyebrow: 'The venue', title: 'Manchester Central, in the heart of the city', text: 'Four stages, a workshop floor and quiet meeting pods under one roof, minutes from hotels, restaurants and the station.', bullets: ['Step-free access', 'Quiet room and prayer room', 'Live captions on every stage'] },
-    cta: { title: 'Early-bird tickets end 31 January', lead: 'Save £150 on Conference and VIP passes.', label: 'Get your ticket' },
+    cta: { title: 'Early-bird tickets end 31 January', lead: 'Early-bird prices on Conference and VIP passes.', label: 'Get your ticket' },
     waitlist: { pill: 'Momentum 2028', title: 'Be first in line for next year', lead: 'Waitlist members get first access to super-early-bird tickets and the speaker announcement.', note: 'Super-early-bird tickets sold out in four hours last year.' },
     magnet: {
       eyebrow: 'Free session playbook', title: 'Momentum 2026: the best talks in one playbook', lead: 'Key slides, frameworks and takeaways from last year’s ten most-rated sessions.',

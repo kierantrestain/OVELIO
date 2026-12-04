@@ -116,6 +116,7 @@
 .ov-studio-thumb { position: relative; height: 300px; overflow: hidden; background: var(--color-background-muted, #f3f4f6); border-bottom: 1px solid var(--color-border, #e5e7eb); cursor: pointer; border-top: 0; border-left: 0; border-right: 0; padding: 0; width: 100%; display: block; }
 .ov-studio-thumb iframe { position: absolute; top: 0; left: 50%; width: 640px; height: 760px; border: 0; transform: translateX(-50%) scale(.42); transform-origin: top center; pointer-events: none; background: #fff; }
 .ov-studio-thumb-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--color-text-secondary); font-size: 13px; }
+.ov-studio-thumb-empty::before { content: attr(data-status); }
 .ov-studio-card-body { display: grid; gap: 4px; padding: 12px 14px 14px; align-content: start; }
 .ov-studio-card-title { font-weight: 600; font-size: 14px; }
 .ov-studio-card-meta { font-size: 12.5px; color: var(--color-text-secondary, #6b7280); line-height: 1.45; }
@@ -165,3 +166,40 @@
   .ov-studio-gallery { grid-template-columns: minmax(0, 1fr); }
   .ov-studio-meta label { flex-basis: 100%; }
 }
+
+/* ── OVELIO 3.0 newsletter draft page (workstream C) ─────────────────────────────────────────────────────────── */
+.ov-newsletter-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.ov-newsletter-steps button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-element, 8px); background: var(--color-background-surface); color: var(--color-text-secondary); font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); text-align: left; cursor: pointer; min-height: 44px; }
+.ov-newsletter-steps button:hover { border-color: var(--color-border-emphasized); color: var(--color-text-primary); }
+.ov-newsletter-steps button[aria-current="step"] { border-color: var(--color-accent); color: var(--color-text-primary); box-shadow: inset 0 -3px 0 var(--color-accent); }
+.ov-newsletter-steps li[data-done="true"] button { color: var(--color-text-primary); }
+.ov-newsletter-step-number { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--color-background-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ov-newsletter-steps button[aria-current="step"] .ov-newsletter-step-number, .ov-newsletter-steps li[data-done="true"] .ov-newsletter-step-number { background: var(--color-accent); color: var(--color-on-accent, #fff); }
+.ov-newsletter-save { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; }
+.ov-newsletter-save--conflict, .ov-newsletter-save--error { color: var(--color-text-error); font-weight: var(--font-weight-medium); }
+.ov-newsletter-save--dirty { color: var(--color-text-warning, #a15c00); }
+.ov-newsletter-current { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ov-newsletter-current .ov-studio-thumb { height: 240px; }
+.ov-newsletter-checks { list-style: none; margin: 0; padding: 0; display: grid; }
+.ov-newsletter-checks > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+.ov-newsletter-checks > li:last-child { border-bottom: 0; }
+.ov-newsletter-check-icon { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; }
+.ov-newsletter-checks > li[data-status="pass"] .ov-newsletter-check-icon { background: var(--color-success-muted, #dcfce7); color: var(--color-text-success, #166534); }
+.ov-newsletter-checks > li[data-status="warn"] .ov-newsletter-check-icon { background: var(--color-warning-muted, #fef3c7); color: var(--color-text-warning, #92400e); }
+.ov-newsletter-checks > li[data-status="fail"] .ov-newsletter-check-icon { background: var(--color-error-muted, #fee2e2); color: var(--color-text-error, #b91c1c); }
+.ov-newsletter-field { display: grid; gap: 6px; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
+.ov-newsletter-field input { font: inherit; font-weight: var(--font-weight-regular, 400); padding: 8px 10px; min-height: 36px; border: 1px solid var(--color-border-emphasized); border-radius: var(--radius-element, 8px); background: var(--color-background-surface); color: var(--color-text-primary); max-width: 100%; }
+.ov-newsletter-help { font-weight: var(--font-weight-regular, 400); color: var(--color-text-secondary); font-size: var(--font-size-xs, 12px); }
+.ov-newsletter-nav { padding-top: 4px; }
+@media (max-width: 860px) {
+  .ov-newsletter-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-newsletter-current { grid-template-columns: minmax(0, 1fr); }
+  .ov-newsletter-checks > li { grid-template-columns: auto minmax(0, 1fr); }
+  .ov-newsletter-checks > li > :last-child:not(:nth-child(2)) { grid-column: 2; justify-self: start; }
+}
+
+/* Simple writing mode (O3C-13) */
+.ov-studio-write { display: grid; gap: 10px; padding: 10px 12px 24px; }
+.ov-studio-write ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ov-studio-write-group, .ov-studio-write-formatted { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--ov-studio-border); border-radius: 8px; }
+.ov-studio-write-formatted { background: var(--color-background-muted); }

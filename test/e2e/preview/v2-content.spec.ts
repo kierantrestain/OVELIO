@@ -110,12 +110,13 @@ test('JRN-34 on a phone the campaign calendar is a list without horizontal scrol
 test('EML-30 the new e-commerce and sales email templates appear in the gallery with thumbnails', async ({ page, guard }) => {
   await page.goto('/marketing/templates');
   await settle(page);
-  const categories = page.getByRole('group', { name: 'Category' });
-  await categories.getByRole('button', { name: 'E-commerce', exact: true }).click();
+  // 3.0 gallery (O3E): 313 templates are searched and filtered instead of browsed by category buttons.
+  const search = page.getByRole('searchbox', { name: 'Search templates' });
   for (const title of ['Abandoned cart', 'Back in stock', 'Review request after purchase']) {
+    await search.fill(title);
     await expect(page.locator('.ov-studio-card').filter({ hasText: title }).first()).toBeVisible();
   }
-  await categories.getByRole('button', { name: 'Sales', exact: true }).click();
+  await search.fill('Personal outreach');
   const outreach = page.locator('.ov-studio-card').filter({ hasText: 'Personal outreach (plain style)' }).first();
   await expect(outreach).toBeVisible();
   await expect(outreach.locator('iframe')).toBeAttached({ timeout: 20_000 });

@@ -77,10 +77,10 @@ anonymous.describe('signed out', () => {
     await audit(page, guard, testInfo, '/login');
   });
 
-  anonymous('UX-02 developer sign-in from /login lands on Overview', async ({ page, guard }) => {
+  anonymous('UX-02 developer sign-in from /login lands on My work', async ({ page, guard }) => {
     await page.goto('/login');
     await page.getByRole('button', { name: 'Sign in as test developer' }).click();
-    await expect(page).toHaveURL(/\/overview$/);
+    await expect(page).toHaveURL(/\/my-work$/);
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
     expect(guard.problems()).toEqual([]);
   });

@@ -4,9 +4,9 @@
 // timeline. The contact's engine record (consent, do-not-contact, segments, lists, GDPR export and erasure) stays
 // available on its own tab through the legacy ContactView.
 import '@/styles/crm.css';
-import { Mail, Plus } from 'lucide-react';
+import { CalendarPlus, Mail, PhoneCall, Plus } from 'lucide-react';
 import NextLink from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Link } from '@astryxdesign/core/Link';
@@ -51,6 +51,9 @@ export function ContactProfileView({ id }: { id: string }) {
   const [drawer, setDrawer] = useState<'email' | 'deal' | null>(null);
   const [task, setTask] = useState<TaskDefaults | null>(null);
   const [editing, setEditing] = useState<ContactProfile['tasks'][number] | null>(null);
+  const [logType, setLogType] = useState<{ type: 'note' | 'call' | 'meeting'; at: number }>({ type: 'note', at: 0 });
+  const logRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (logType.at) logRef.current?.scrollIntoView({ block: 'nearest' }); }, [logType.at]);
   const contact = engine.data;
   const data = profile.data;
   const refresh = () => { profile.refresh(); engine.refresh(); };
@@ -72,6 +75,8 @@ export function ContactProfileView({ id }: { id: string }) {
       description={[contact.position, contact.company].filter(Boolean).join(' at ') || contact.email}
       actions={<>
         <Button label="Send email" icon={<Mail size={15} />} onClick={() => setDrawer('email')} isDisabled={!contact.email} />
+        <Button label="Log call" icon={<PhoneCall size={15} />} onClick={() => { setTab('Overview'); setLogType({ type: 'call', at: Date.now() }); }} />
+        <Button label="Log meeting" icon={<CalendarPlus size={15} />} onClick={() => { setTab('Overview'); setLogType({ type: 'meeting', at: Date.now() }); }} />
         <Button label="Schedule follow-up" onClick={() => setTask(followUpDefaults({ title: `Follow up with ${name}`, contactId, contactName: name, companyId: company?.id ?? null, companyName: company?.name }))} />
         {activeSequences.length ? <DropdownMenu button={{ label: 'Enrol in sequence' }} items={activeSequences.map(sequence => ({
           label: sequence.name, onClick: () => void action.run(async () => {
@@ -86,7 +91,9 @@ export function ContactProfileView({ id }: { id: string }) {
     <Feedback error={action.error} />
     {tab === 'Consent & record' ? <ContactView id={String(contactId)} embedded /> : <div className="ov-crm-detail">
       <div className="ov-stack">
-        <Panel title="Log activity"><ActivityLogger contactId={contactId} companyId={company?.id ?? null} onLogged={profile.refresh} /></Panel>
+        <div ref={logRef}>
+          <Panel title="Log activity"><ActivityLogger key={logType.at} initialType={logType.type} contactId={contactId} companyId={company?.id ?? null} onLogged={profile.refresh} /></Panel>
+        </div>
         <Panel title="Timeline" description="Calls, meetings, notes, emails, deals, forms, sequences and engine activity in one place.">
           <Timeline items={timeline} />
         </Panel>

@@ -3,20 +3,23 @@
 // /sites: landing pages with live thumbnails, status, address and 30-day results, the template gallery
 // (category filter, search, preview) and per-page stats including A/B variants.
 import '@/styles/sites.css';
-import { BarChart3, ExternalLink, MoreHorizontal, Pencil, Plus } from 'lucide-react';
+import { BarChart3, ExternalLink, Eye, Monitor, MoreHorizontal, Pencil, Plus, Smartphone, Star, Tablet } from 'lucide-react';
 import NextLink from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
+import { IconButton } from '@astryxdesign/core/IconButton';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Switch } from '@astryxdesign/core/Switch';
 import { Link } from '@astryxdesign/core/Link';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Table } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { FormSummary, LandingPageSummary, PageStats, PageTemplate, PageTemplateSummary } from '@/contracts/sites';
-import { pageTemplateCategories, templateIndustries } from '@/contracts/sites';
+import { pageTemplateCategories } from '@/contracts/sites';
 import { api, date, message, number, request, useResource } from '../client';
 import { AsyncState, Bars, ConfirmDialog, Distribution, Empty, Metric, Modal, PageHeader, Panel, SlideDrawer, StatusBadge } from '../ui';
 import { absoluteUrl, pageStatusTone, percent } from './shared';
@@ -108,7 +111,7 @@ export function LandingPages() {
             <div className="ov-sites-card-body">
               <div className="ov-sites-card-title">
                 <NextLink href={`/studio/page/${page.id}`}>{page.name}</NextLink>
-                <StatusBadge label={page.status === 'published' ? (page.hasDraftChanges ? 'Edited' : 'Published') : page.status === 'archived' ? 'Archived' : 'Draft'} tone={pageStatusTone(page)} />
+                <StatusBadge label={page.status === 'published' ? (page.hasDraftChanges ? 'Unpublished changes' : 'Published') : page.status === 'archived' ? 'Archived' : 'Draft'} tone={pageStatusTone(page)} />
               </div>
               {page.status === 'published'
                 ? <a className="ov-sites-url" href={absoluteUrl(page.url)} target="_blank" rel="noreferrer">{page.domain ? page.url : page.url} <ExternalLink size={12} aria-hidden="true" /></a>
@@ -127,7 +130,9 @@ export function LandingPages() {
                   ...(page.status === 'published' ? [{ label: 'Unpublish', onClick: () => void act('Page unpublished.', () => api(`/sites/pages/${page.id}/unpublish`, 'POST', {})) }] : []),
                   ...(page.status !== 'archived' ? [{ label: 'Archive', onClick: () => setConfirm({ page, action: 'archive' as const }) }] : [{ label: 'Restore as draft', onClick: () => void act('Page restored as a draft.', () => api(`/sites/pages/${page.id}/unpublish`, 'POST', {})) }]),
                   { type: 'divider' as const },
-                  { label: 'Delete permanently', variant: 'destructive' as const, onClick: () => setConfirm({ page, action: 'delete' as const }) },
+                  page.status === 'published'
+                    ? { label: 'Delete permanently', isDisabled: true, description: 'Unpublish or archive the page first.', onClick: () => undefined }
+                    : { label: 'Delete permanently', variant: 'destructive' as const, onClick: () => setConfirm({ page, action: 'delete' as const }) },
                 ]} />
               </div>
             </div>
@@ -143,82 +148,194 @@ export function LandingPages() {
   </div>;
 }
 
+const blankTemplate: PageTemplateSummary = { key: 'blank', name: 'Blank page', category: 'Lead generation', description: 'An empty canvas with the OVELIO styles.', palette: ['#ffffff', '#1f5c4a'], hasForm: false };
+const deviceWidths = { desktop: 1280, tablet: 768, mobile: 390 } as const;
+type Device = keyof typeof deviceWidths;
+const distinct = (values: (string | undefined)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
+
+/** O3D template gallery: search, category, industry, use case, layout, has-form and favourites filters, a device
+ * preview rendered from the template itself, and one-click "Use template" that opens the builder. */
 function TemplateGallery({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const templates = useResource<{ items: PageTemplateSummary[] }>('/sites/templates');
-  const forms = useResource<{ items: FormSummary[] }>('/sites/forms');
+  const favourites = useResource<{ keys: string[] }>('/sites/templates/favourites');
   const [category, setCategory] = useState<string>('All');
-  const [industry, setIndustry] = useState<string>('all');
+  const [industry, setIndustry] = useState('all');
+  const [useCase, setUseCase] = useState('all');
+  const [layout, setLayout] = useState('all');
+  const [formOnly, setFormOnly] = useState(false);
+  const [starredOnly, setStarredOnly] = useState(false);
   const [search, setSearch] = useState('');
-  const [chosen, setChosen] = useState<PageTemplateSummary | null>(null);
-  const [name, setName] = useState('');
-  const [formChoice, setFormChoice] = useState('new');
-  const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
+  const [previewing, setPreviewing] = useState<PageTemplateSummary | null>(null);
+  const [customising, setCustomising] = useState<PageTemplateSummary | null>(null);
+  const [starred, setStarred] = useState<string[] | null>(null);
+  const [state, setState] = useState<{ busy?: string; error?: string }>({});
   const all = useMemo(() => templates.data?.items ?? [], [templates.data]);
-  const visible = all.filter(item => (category === 'All' || item.category === category) && (industry === 'all' || item.industry === industry)
-    && (!search.trim() || `${item.name} ${item.description} ${item.category}`.toLowerCase().includes(search.trim().toLowerCase())));
-  const blank: PageTemplateSummary = { key: 'blank', name: 'Blank page', category: 'Lead generation', description: 'An empty canvas with the OVELIO styles.', palette: ['#ffffff', '#2457d6'], hasForm: false };
+  const stars = starred ?? favourites.data?.keys ?? [];
+  const query = search.trim().toLowerCase();
+  const visible = all.filter(item => (category === 'All' || item.category === category)
+    && (industry === 'all' || item.industry === industry) && (useCase === 'all' || item.useCase === useCase) && (layout === 'all' || item.layout === layout)
+    && (!formOnly || item.hasForm) && (!starredOnly || stars.includes(item.key))
+    && (!query || [item.name, item.description, item.category, item.industry, item.useCase, item.layout, ...(item.tags ?? [])].join(' ').toLowerCase().includes(query)));
+  const filtered = category !== 'All' || industry !== 'all' || useCase !== 'all' || layout !== 'all' || formOnly || starredOnly || Boolean(query);
+  const categories = distinct([...pageTemplateCategories, ...all.map(item => item.category)]);
+  const options = (label: string, values: string[]) => [{ value: 'all', label }, ...values.map(value => ({ value, label: value }))];
 
-  if (chosen) {
-    return <Modal title={`New page from “${chosen.name}”`} onClose={onClose} size="large">
-      <form className="ov-stack-sm" onSubmit={async event => {
-        event.preventDefault();
-        setState({ busy: true });
-        try {
-          const created = await api<{ id: string }>('/sites/pages', 'POST', {
-            name: name.trim(), templateKey: chosen.key,
-            ...(chosen.hasForm ? formChoice === 'new' ? { createForm: true } : formChoice === 'none' ? { createForm: false } : { formId: formChoice } : {}),
-          });
-          onCreated(created.id);
-        } catch (cause) {
-          setState({ error: message(cause) });
-        }
-      }}>
-        {chosen.key !== 'blank' ? <Thumbnail large label={`Preview of ${chosen.name}`} load={() => templateDocument(chosen.key)} /> : null}
-        <TextInput label="Page name" description="Only your team sees this. The address is made from it and can be changed later." value={name} onChange={setName} isRequired hasAutoFocus />
-        {chosen.hasForm ? <Selector label="Form on this page" value={formChoice} onChange={value => setFormChoice(value ?? 'new')} options={[
-          { value: 'new', label: 'Create a new form from the template', description: 'Fields suggested for this kind of page; edit them any time.' },
-          ...(forms.data?.items ?? []).filter(item => item.status !== 'archived').map(item => ({ value: item.id, label: item.name, description: `${item.fieldCount} fields · ${item.submissions} submissions` })),
-          { value: 'none', label: 'Choose later in the builder' },
-        ]} /> : null}
-        {state.error ? <Banner status="error" title={state.error} /> : null}
-        <div className="ov-actions ov-actions--end">
-          <Button label="Back to templates" variant="ghost" onClick={() => setChosen(null)} />
-          <Button label="Create and open the builder" type="submit" variant="primary" isLoading={state.busy} isDisabled={!name.trim()} />
-        </div>
-      </form>
-    </Modal>;
-  }
+  const toggleStar = async (key: string) => {
+    const next = stars.includes(key) ? stars.filter(item => item !== key) : [...stars, key];
+    setStarred(next);
+    try {
+      setStarred((await api<{ keys: string[] }>('/sites/templates/favourites', 'PUT', { keys: next })).keys);
+    } catch (cause) {
+      setStarred(stars);
+      setState({ error: `Favourites were not saved: ${message(cause)}` });
+    }
+  };
+
+  /** One click: the page is named after the template, gets the template's suggested form, and the builder opens. */
+  const use = async (template: PageTemplateSummary) => {
+    if (state.busy) return;
+    setState({ busy: template.key });
+    try {
+      const created = await api<{ id: string }>('/sites/pages', 'POST', { name: template.key === 'blank' ? 'Untitled page' : template.name, templateKey: template.key, ...(template.hasForm ? { createForm: true } : {}) });
+      onCreated(created.id);
+    } catch (cause) {
+      setState({ error: message(cause) });
+    }
+  };
+
+  if (customising) return <CustomiseTemplate template={customising} onBack={() => setCustomising(null)} onClose={onClose} onCreated={onCreated} />;
 
   return <Modal title="Choose a template" onClose={onClose} size="wide">
     <div className="ov-stack-sm">
-      <div className="ov-sites-toolbar"><div>
-        <TextInput label="Search templates" isLabelHidden placeholder="Search templates" value={search} onChange={setSearch} hasClear width={320} />
-        <Selector label="Industry" isLabelHidden width={220} value={industry} onChange={value => setIndustry(value ?? 'all')}
-          options={[{ value: 'all', label: 'All industries' }, ...templateIndustries.map(item => ({ value: item, label: item }))]} />
-      </div><Text type="supporting" color="secondary">{visible.length} template{visible.length === 1 ? '' : 's'}</Text></div>
+      <div className="ov-sites-gallery-filters" role="search" aria-label="Filter templates">
+        <TextInput label="Search templates" isLabelHidden placeholder="Search by name, industry or purpose" value={search} onChange={setSearch} hasClear width={300} />
+        <Selector label="Industry" isLabelHidden width={190} value={industry} onChange={value => setIndustry(value ?? 'all')} options={options('All industries', distinct(all.map(item => item.industry)))} />
+        {all.some(item => item.useCase) ? <Selector label="Use case" isLabelHidden width={190} value={useCase} onChange={value => setUseCase(value ?? 'all')} options={options('All use cases', distinct(all.map(item => item.useCase)))} /> : null}
+        {all.some(item => item.layout) ? <Selector label="Layout" isLabelHidden width={170} value={layout} onChange={value => setLayout(value ?? 'all')} options={options('All layouts', distinct(all.map(item => item.layout)))} /> : null}
+        <Switch label="With a form" value={formOnly} onChange={setFormOnly} />
+        <Switch label="Favourites" value={starredOnly} onChange={setStarredOnly} />
+        <Text type="supporting" color="secondary" role="status">{visible.length} template{visible.length === 1 ? '' : 's'}</Text>
+      </div>
+      {state.error ? <Banner status="error" title={state.error} /> : null}
       {!templates.data ? <AsyncState loading={templates.loading} error={templates.error} retry={templates.refresh} /> : <div className="ov-sites-gallery">
         <nav className="ov-sites-categories" aria-label="Template categories">
-          {['All', ...pageTemplateCategories].map(item => <button key={item} type="button" className={category === item ? 'is-active' : ''} aria-pressed={category === item} onClick={() => setCategory(item)}>
+          {['All', ...categories].map(item => <button key={item} type="button" className={category === item ? 'is-active' : ''} aria-pressed={category === item} onClick={() => setCategory(item)}>
             <span>{item}</span><span>{item === 'All' ? all.length : all.filter(template => template.category === item).length}</span>
           </button>)}
         </nav>
         <div className="ov-sites-cards">
-          {visible.map(template => <button type="button" key={template.key} className="ov-sites-card ov-sites-template" onClick={() => { setChosen(template); setName(template.name); }}>
-            <Thumbnail label={`Preview of the ${template.name} template`} load={() => templateDocument(template.key)} />
+          {!filtered ? <article className="ov-sites-card ov-sites-template">
+            <div className="ov-sites-thumb ov-sites-thumb--blank"><Plus size={28} aria-hidden="true" /></div>
             <div className="ov-sites-card-body">
-              <div className="ov-sites-card-title"><strong>{template.name}</strong><span className="ov-sites-palette" aria-hidden="true">{template.palette.map(colour => <span key={colour} style={{ background: colour }} />)}</span></div>
-              <Text type="supporting" color="secondary">{[template.category, template.industry, template.hasForm ? 'includes a form' : null].filter(Boolean).join(' · ')}</Text>
-              <Text type="supporting">{template.description}</Text>
+              <strong>Blank page</strong>
+              <Text type="supporting" color="secondary">Start from an empty canvas with your page styles.</Text>
+              <div className="ov-actions"><Button size="sm" variant="primary" label="Start blank" isLoading={state.busy === 'blank'} isDisabled={Boolean(state.busy)} onClick={() => void use(blankTemplate)} /></div>
             </div>
-          </button>)}
-          {category === 'All' && industry === 'all' && !search ? <button type="button" className="ov-sites-card ov-sites-template" onClick={() => { setChosen(blank); setName('Untitled page'); }}>
-            <div className="ov-sites-thumb" style={{ display: 'grid', placeContent: 'center' }}><Plus size={28} aria-hidden="true" /></div>
-            <div className="ov-sites-card-body"><strong>Blank page</strong><Text type="supporting" color="secondary">Start from an empty canvas.</Text></div>
-          </button> : null}
-          {!visible.length ? <Empty title="No templates match" description="Try another category or search term." /> : null}
+          </article> : null}
+          {visible.map(template => <article key={template.key} className="ov-sites-card ov-sites-template">
+            <button type="button" className="ov-sites-thumb-button" onClick={() => setPreviewing(template)} aria-label={`Preview the ${template.name} template`}>
+              <Thumbnail label={`Preview of the ${template.name} template`} load={() => templateDocument(template.key)} />
+            </button>
+            <div className="ov-sites-card-body">
+              <div className="ov-sites-card-title">
+                <strong>{template.name}</strong>
+                <IconButton size="sm" variant="ghost" label={stars.includes(template.key) ? `Remove ${template.name} from favourites` : `Add ${template.name} to favourites`}
+                  aria-pressed={stars.includes(template.key)} icon={<Star size={15} className={stars.includes(template.key) ? 'ov-star-on' : undefined} />} onClick={() => void toggleStar(template.key)} />
+              </div>
+              <Text type="supporting" color="secondary">{[template.industry, template.useCase ?? template.category, template.hasForm ? 'form' : null].filter(Boolean).join(' · ')}</Text>
+              <Text type="supporting">{template.description}</Text>
+              <div className="ov-actions">
+                <Button size="sm" variant="primary" label="Use template" isLoading={state.busy === template.key} isDisabled={Boolean(state.busy)} onClick={() => void use(template)} />
+                <Button size="sm" variant="ghost" label="Preview" icon={<Eye size={14} />} onClick={() => setPreviewing(template)} />
+              </div>
+            </div>
+          </article>)}
+          {!visible.length ? <Empty title="No templates match" description="Clear a filter or try another search term."
+            action={<Button label="Clear filters" onClick={() => { setCategory('All'); setIndustry('all'); setUseCase('all'); setLayout('all'); setFormOnly(false); setStarredOnly(false); setSearch(''); }} />} /> : null}
         </div>
       </div>}
     </div>
+    {previewing ? <TemplatePreview template={previewing} busy={state.busy === previewing.key} onClose={() => setPreviewing(null)}
+      onUse={() => void use(previewing)} onCustomise={() => { setCustomising(previewing); setPreviewing(null); }} /> : null}
+  </Modal>;
+}
+
+/** Full-size preview of a template at desktop, tablet and phone widths, rendered from the template's own HTML. */
+function TemplatePreview({ template, busy, onClose, onUse, onCustomise }: { template: PageTemplateSummary; busy: boolean; onClose: () => void; onUse: () => void; onCustomise: () => void }) {
+  const [device, setDevice] = useState<Device>('desktop');
+  const frame = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  const [html, setHtml] = useState<string>();
+  // The console's API responses refuse framing (frame-ancestors 'none'), so the preview is rendered from the
+  // template's own HTML in a sandboxed srcdoc frame, like the gallery thumbnails.
+  useEffect(() => {
+    let live = true;
+    templateDocument(template.key).then(value => { if (live) setHtml(value); }, () => { if (live) setHtml('<p style="font:14px sans-serif;padding:24px">Preview unavailable</p>'); });
+    return () => { live = false; };
+  }, [template.key]);
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const resize = () => setScale(Math.min(1, element.clientWidth / deviceWidths[device]));
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [device]);
+  return <Modal title={template.name} onClose={onClose} size="wide">
+    <div className="ov-stack-sm">
+      <div className="ov-actions ov-actions--between">
+        <SegmentedControl label="Preview width" size="sm" value={device} onChange={value => setDevice(value as Device)}>
+          <SegmentedControlItem value="desktop" label="Desktop" icon={<Monitor size={14} />} />
+          <SegmentedControlItem value="tablet" label="Tablet" icon={<Tablet size={14} />} />
+          <SegmentedControlItem value="mobile" label="Mobile" icon={<Smartphone size={14} />} />
+        </SegmentedControl>
+        <div className="ov-actions">
+          {template.hasForm ? <Button variant="ghost" label="Name it and choose a form…" onClick={onCustomise} /> : null}
+          <Button variant="primary" label="Use this template" isLoading={busy} onClick={onUse} />
+        </div>
+      </div>
+      <Text type="supporting" color="secondary">{template.description}{template.hasForm ? ' Using it creates a form with the suggested fields; edit them any time.' : ''}</Text>
+      <div ref={frame} className="ov-sites-device-preview" style={{ height: 560 }}>
+        <iframe title={`${template.name} at ${device} width`} srcDoc={html ?? ''} sandbox=""
+          style={{ width: deviceWidths[device], height: 560 / scale, transform: `scale(${scale})` }} />
+      </div>
+    </div>
+  </Modal>;
+}
+
+function CustomiseTemplate({ template, onBack, onClose, onCreated }: { template: PageTemplateSummary; onBack: () => void; onClose: () => void; onCreated: (id: string) => void }) {
+  const forms = useResource<{ items: FormSummary[] }>('/sites/forms');
+  const [name, setName] = useState(template.name);
+  const [formChoice, setFormChoice] = useState('new');
+  const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
+  return <Modal title={`New page from “${template.name}”`} onClose={onClose} size="large">
+    <form className="ov-stack-sm" onSubmit={async event => {
+      event.preventDefault();
+      if (state.busy) return;
+      setState({ busy: true });
+      try {
+        const created = await api<{ id: string }>('/sites/pages', 'POST', {
+          name: name.trim(), templateKey: template.key,
+          ...(template.hasForm ? formChoice === 'new' ? { createForm: true } : formChoice === 'none' ? { createForm: false } : { formId: formChoice } : {}),
+        });
+        onCreated(created.id);
+      } catch (cause) {
+        setState({ error: message(cause) });
+      }
+    }}>
+      <TextInput label="Page name" description="Only your team sees this. The address is made from it and can be changed later." value={name} onChange={setName} isRequired hasAutoFocus />
+      {template.hasForm ? <Selector label="Form on this page" value={formChoice} onChange={value => setFormChoice(value ?? 'new')} options={[
+        { value: 'new', label: 'Create a new form from the template', description: 'Fields suggested for this kind of page; edit them any time.' },
+        ...(forms.data?.items ?? []).filter(item => item.status !== 'archived').map(item => ({ value: item.id, label: item.name, description: `${item.fieldCount} fields · ${item.submissions} submissions` })),
+        { value: 'none', label: 'Choose later in the builder' },
+      ]} /> : null}
+      {state.error ? <Banner status="error" title={state.error} /> : null}
+      <div className="ov-actions ov-actions--end">
+        <Button label="Back to templates" variant="ghost" onClick={onBack} />
+        <Button label="Create and open the builder" type="submit" variant="primary" isLoading={state.busy} isDisabled={!name.trim()} />
+      </div>
+    </form>
   </Modal>;
 }
 

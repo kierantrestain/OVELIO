@@ -11,7 +11,7 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  if (await currentUser()) redirect('/overview');
+  if (await currentUser()) redirect('/my-work');
   const params = await searchParams;
   const errorCode = params.error?.trim() ?? '';
   const initialError = errorCode ? AUTH0_ERROR_MESSAGES[errorCode] : undefined;

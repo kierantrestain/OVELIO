@@ -53,6 +53,16 @@ export function studioBlocks(brand: BrandKit): StudioBlock[] {
       id: 'ov-product', label: 'Product card', category: 'Content', media: icon('<rect x="4" y="3" width="16" height="18" rx="2"/><rect x="7" y="6" width="10" height="7" rx="1"/><path d="M7 16h6"/>'),
       content: section(brand, `<mj-column width="45%"><mj-image src="${picture(brand, 260, 220)}" alt="Product photo" padding="0 0 0 32px" border-radius="8px"></mj-image></mj-column><mj-column width="55%">${text(brand, '<strong style="font-size:18px">Product name</strong><br><span style="color:' + brand.muted + '">A one-line description of what makes it great.</span>')}${text(brand, '<strong>£49.00</strong>', ' padding="0 32px"')}${button(brand, 'Buy now')}</mj-column>`),
     },
+    {
+      id: 'ov-article', label: 'Article card', category: 'Content', media: icon('<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="6" width="12" height="6" rx="1"/><path d="M6 15h12M6 18h8"/>'),
+      content: section(brand, col(`<mj-image src="${picture(brand, 536, 240)}" alt="Describe this image" padding="0 32px" border-radius="8px"></mj-image>`
+        + text(brand, `<span style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:${brand.muted}">Category</span><br><strong style="font-size:19px">Article title</strong><br>Two lines that make people want to read the full story.`)
+        + `<mj-text font-family="${escapeHtml(brand.bodyFont)}" font-size="15px" font-weight="600" padding="0 32px 8px"><a href="${escapeHtml(brand.website || '#')}" style="color:${brand.primary};text-decoration:none">Read the article →</a></mj-text>`)),
+    },
+    {
+      id: 'ov-quote', label: 'Quote', category: 'Content', media: icon('<path d="M7 7h4v4H8c0 2 1 3 3 3M14 7h4v4h-3c0 2 1 3 3 3"/>'),
+      content: section(brand, `<mj-column border-left="4px solid ${brand.primary}" padding-left="0">${text(brand, `<em style="font-size:18px;line-height:1.5">“Quote a real customer or colleague, with their permission.”</em><br><span style="color:${brand.muted}">Name, role</span>`, ' css-class="ov-ph-optional"')}</mj-column>`, '16px 32px'),
+    },
     { id: 'ov-video', label: 'Video thumbnail', category: 'Content', media: icon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>'), content: `<mj-image src="${video(brand)}" alt="Play the video" href="https://www.example.com/video" padding="8px 32px" border-radius="8px"></mj-image>` },
     {
       id: 'ov-brand-header', label: 'Brand header', category: 'Brand', media: icon('<rect x="3" y="4" width="18" height="6" rx="1.5"/><path d="M3 14h18M3 18h12"/>'),

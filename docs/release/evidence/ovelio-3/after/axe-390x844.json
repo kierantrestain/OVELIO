@@ -1,0 +1,846 @@
+{
+ "base": "http://localhost:3206",
+ "viewport": "390x844",
+ "at": "2026-12-04T02:53:27.585Z",
+ "results": [
+  {
+   "route": "/my-work",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/overview",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/setup",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/crm",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/crm/companies",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/crm/leads",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sales",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sales/tasks",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sales/inbox",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sales/calendar",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sales/sequences",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sales/proposals",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sales/invoices",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sales/revenue",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sales/forecast",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sales/products",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/crm/segments",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/crm/consent",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/marketing/emails",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/marketing",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/marketing/templates",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/marketing/lists",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/marketing/brand",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/marketing/media",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/marketing/transactional",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/marketing/deliverability",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sites",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sites/forms",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sites/funnels",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sites/domains",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sites/assets",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sites/popups",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sites/dynamic-content",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/automations",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/automations/templates",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/automations/runs",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/automations/emails",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/automations/webhooks",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/automations/categories",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/analytics",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    },
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 10,
+     "targets": [
+      ".ov-stack-sm > .ov-insights-bars > .ov-insights-bar-row--button.ov-insights-bar-row:nth-child(2)",
+      ".ov-stack-sm > .ov-insights-bars > .ov-insights-bar-row--button.ov-insights-bar-row:nth-child(3)",
+      ".ov-stack-sm > .ov-insights-bars > .ov-insights-bar-row--button.ov-insights-bar-row:nth-child(4)"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/analytics/sales",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    },
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 4,
+     "targets": [
+      ".ov-insights-bar-row.ov-insights-bar-row--button:nth-child(2)",
+      ".ov-insights-bar-row.ov-insights-bar-row--button:nth-child(3)",
+      ".ov-insights-bar-row.ov-insights-bar-row--button:nth-child(4)"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/analytics/marketing",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    },
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 15,
+     "targets": [
+      ".astryx-card.x2kkz0m.x1gjg4y:nth-child(1) > .ov-panel > .ov-insights-bars > .ov-insights-bar-row.ov-insights-bar-row--button:nth-child(1)",
+      "button[aria-label=\"No campaign: 7. Show records\"]",
+      ".astryx-card.x2kkz0m.x1gjg4y:nth-child(1) > .ov-panel > .ov-insights-bars > .ov-insights-bar-row.ov-insights-bar-row--button:nth-child(3)"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/analytics/attribution",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    },
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 3,
+     "targets": [
+      ".ov-insights-bar-row--button.ov-insights-bar-row:nth-child(1)",
+      ".ov-insights-bar-row--button.ov-insights-bar-row:nth-child(2)",
+      ".ov-insights-bar-row--button.ov-insights-bar-row:nth-child(3)"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/analytics/funnels",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    },
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "help": "Elements must have their visible text as part of their accessible name",
+     "nodes": 7,
+     "targets": [
+      ".astryx-card.x2kkz0m.x1gjg4y:nth-child(1) > .ov-panel > .ov-insights-funnel > li:nth-child(1) > .ov-insights-bars > .ov-insights-bar-row.ov-insights-bar-row--button",
+      ".astryx-card.x2kkz0m.x1gjg4y:nth-child(1) > .ov-panel > .ov-insights-funnel > li:nth-child(2) > .ov-insights-bars > .ov-insights-bar-row.ov-insights-bar-row--button",
+      ".astryx-card.x2kkz0m.x1gjg4y:nth-child(1) > .ov-panel > .ov-insights-funnel > li:nth-child(3) > .ov-insights-bars > .ov-insights-bar-row.ov-insights-bar-row--button"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/analytics/website",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/analytics/reports",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/settings",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/settings/team",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/settings/mailboxes",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/settings/channels",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/settings/connections",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/sales/pipelines",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/crm/fields",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/crm/lifecycle",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/crm/scoring",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  },
+  {
+   "route": "/settings/privacy",
+   "violations": [
+    {
+     "id": "button-name",
+     "impact": "critical",
+     "help": "Buttons must have discernible text",
+     "nodes": 1,
+     "targets": [
+      ".ov-cmd-trigger"
+     ]
+    }
+   ]
+  }
+ ]
+}

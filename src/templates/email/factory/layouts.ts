@@ -1,5 +1,6 @@
 // Validated MJML layout components for the template factory. Every component checks its input (throws on empty or
 // oversized copy) and escapes text, then returns MJML that uses [[brand.*]] tokens, so one layout renders in any brand.
+import { placeholder } from '../../placeholders';
 import { badge, button, column, divider, heading, heroArt, image, rows, section, spacer, text, thumb } from '../shared';
 
 export type LayoutStyle = 'bold' | 'editorial' | 'minimal' | 'commerce' | 'showcase';
@@ -55,7 +56,7 @@ export function cards(style: LayoutStyle, list: Item[]) {
   }
   if (style === 'commerce' || style === 'showcase') {
     const cells = entries.map((item, n) => column(image(thumb(n + (style === 'showcase' ? 1 : 0), 250, 200), copy(item.title, 80), { padding: '16px 10px 6px', radius: '8px' })
-      + text(`<strong>${copy(item.title, 80)}</strong>${item.meta ? `<br><span style="color:[[brand.primary]];font-weight:700">${copy(item.meta, 40)}</span>` : ''}<br><span style="color:[[brand.muted]];font-size:13px">${copy(item.body, 160)}</span>`, { size: 15, align: 'center', padding: '0 10px 12px' })));
+      + text(`<strong>${copy(item.title, 80)}</strong>${item.meta ? `<br><span style="color:[[brand.primary]];font-weight:700">${/[£$€0-9]/.test(item.meta) ? placeholder(copy(item.meta, 40), 'Set your real price') : copy(item.meta, 40)}</span>` : ''}<br><span style="color:[[brand.muted]];font-size:13px">${copy(item.body, 160)}</span>`, { size: 15, align: 'center', padding: '0 10px 12px' })));
     const pairs: string[] = [];
     for (let i = 0; i < cells.length; i += 2) pairs.push(section(cells.slice(i, i + 2).join(''), { padding: '0 22px' }));
     return pairs.join('');
@@ -66,24 +67,24 @@ export function cards(style: LayoutStyle, list: Item[]) {
 
 export function stats(list: { value: string; label: string }[]) {
   if (list.length !== 3) throw new Error('Stats need exactly three values.');
-  return section(list.map(item => column(heading(copy(item.value, 12), 28, { align: 'center', color: '[[brand.primary]]', padding: '18px 8px 0' })
+  return section(list.map(item => column(heading(placeholder(copy(item.value, 12), 'Replace with a figure you can verify'), 28, { align: 'center', color: '[[brand.primary]]', padding: '18px 8px 0' })
     + text(copy(item.label, 40), { size: 13, align: 'center', color: '[[brand.muted]]', padding: '0 8px 18px' }))).join(''), { background: '[[brand.background]]', padding: '4px 0' });
 }
 
 export function quote(textValue: string, author: string) {
-  return section(column(text(`“${copy(textValue, 260)}”`, { size: 18, heading: true, padding: '24px 40px 6px', lineHeight: '1.5' })
-    + text(copy(author, 80), { size: 13, color: '[[brand.muted]]', padding: '0 40px 24px' })));
+  return section(column(text(`“${placeholder(copy(textValue, 260), 'Replace with a real customer quote you have permission to use')}”`, { size: 18, heading: true, padding: '24px 40px 6px', lineHeight: '1.5' })
+    + text(placeholder(copy(author, 80), 'Name and role of the customer quoted'), { size: 13, color: '[[brand.muted]]', padding: '0 40px 24px' })));
 }
 
 export function details(list: [string, string][]) {
   if (list.length < 2 || list.length > 5) throw new Error('Details need 2-5 rows.');
-  return section(column(rows(list.map(([label, value]) => [copy(label, 40), copy(value, 80)]), { bold: true })), { padding: '4px 0 8px' });
+  return section(column(rows(list.map(([label, value]) => [copy(label, 40), placeholder(copy(value, 80), `Set the real ${label.toLowerCase()}`)]), { bold: true })), { padding: '4px 0 8px' });
 }
 
 export function offer(code: string, terms: string) {
   if (!/^[A-Z0-9]{3,16}$/.test(code)) throw new Error('An offer code is 3-16 capital letters or digits.');
   return section(column(text(`<span style="display:inline-block;border:2px dashed [[brand.primary]];padding:10px 24px;border-radius:6px;letter-spacing:3px;font-weight:700;color:[[brand.primary]]">${code}</span>`, { size: 20, align: 'center', padding: '20px 32px 6px' })
-    + text(copy(terms, 160), { size: 13, align: 'center', color: '[[brand.muted]]', padding: '0 32px 12px' })));
+    + text(placeholder(copy(terms, 160), 'Your real offer terms and end date'), { size: 13, align: 'center', color: '[[brand.muted]]', padding: '0 32px 12px' })));
 }
 
 export function cta(label: string, note = '', align: 'left' | 'center' = 'left') {

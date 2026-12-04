@@ -13,6 +13,7 @@ import { assertBookingLinksLive, hydrateBookingLinks } from './booking-links';
 import { catalogTemplate } from './templates';
 import { hydratePage, renderDocument } from './render';
 import { boundFormIds, sanitizePageCss, sanitizePageHtml, unboundFormBlocks } from './sanitize';
+import { blockingMessage, publishChecks } from './checks';
 
 type DesignRow = { id: string; name: string; version: number; document: Record<string, unknown>; source: string; html: string; css: string; updated_at: Date };
 
@@ -157,6 +158,7 @@ export async function getPage(id: string): Promise<LandingPageDetail> {
     ...toSummary(row, domains, metrics),
     seoTitle: page.seo_title, seoDescription: page.seo_description, ogImageUrl: page.og_image_url, canonicalUrl: page.canonical_url,
     faviconUrl: page.favicon_url, noindex: page.noindex, utmDefaults: page.utm_defaults ?? {}, abEnabled: page.ab_enabled, controlWeight: page.control_weight,
+    tracking: page.tracking === 'none' ? 'none' : 'standard',
     redirects: redirects.rows.map(row => ({ id: row.id, from: row.hostname ? `https://${row.hostname}/${row.from_slug}` : `/s/${row.from_slug}`, hits: row.hits })),
     variants: variants.rows.map(toVariant), funnels: funnels.rows.map(item => ({ id: item.id, name: item.name, stepIndex: item.position })),
   };
@@ -185,10 +187,10 @@ export async function updatePageSettings(id: string, input: Partial<PageSettings
     `UPDATE landing_pages SET name = $2, slug = $3, domain_id = $4, seo_title = coalesce($5, seo_title), seo_description = coalesce($6, seo_description),
        og_image_url = coalesce($7, og_image_url), canonical_url = coalesce($8, canonical_url), favicon_url = coalesce($9, favicon_url),
        noindex = coalesce($10, noindex), utm_defaults = coalesce($11::jsonb, utm_defaults), ab_enabled = coalesce($12, ab_enabled),
-       control_weight = coalesce($13, control_weight), updated_by = $14, updated_at = now() WHERE id = $1`,
+       control_weight = coalesce($13, control_weight), updated_by = $14, tracking = coalesce($15, tracking), updated_at = now() WHERE id = $1`,
     [id, next.name, next.slug, next.domainId, input.seoTitle ?? null, input.seoDescription ?? null, input.ogImageUrl ?? null, input.canonicalUrl ?? null,
       input.faviconUrl ?? null, input.noindex ?? null, input.utmDefaults ? JSON.stringify(input.utmDefaults) : null, input.abEnabled ?? null,
-      input.controlWeight ?? null, user.id],
+      input.controlWeight ?? null, user.id, input.tracking ?? null],
   );
   if (input.name && input.name.trim() !== page.name) await db.query('UPDATE designs SET name = $2 WHERE id = $1', [page.design_id, input.name.trim()]);
   return getPage(id);
@@ -339,6 +341,10 @@ export async function restorePublication(pageId: string, publicationId: string, 
 export async function publishPage(id: string, user: User) {
   await transaction(async client => {
     const page = await requirePage(id, client);
+    // Lock the page row so two publishes of the same page run one after the other (atomic publish).
+    await client.query('SELECT id FROM landing_pages WHERE id = $1 FOR UPDATE', [id]);
+    const report = await publishChecks(id, client);
+    if (!report.ready) throw new AppError(409, blockingMessage(report));
     const control = await publishableSnapshot(page.design_id, client);
     await client.query(
       `UPDATE landing_pages SET status = 'published', published_html = $2, published_css = $3, published_version = $4, published_at = now(), updated_by = $5, updated_at = now() WHERE id = $1`,
@@ -368,6 +374,8 @@ export async function setPageStatus(id: string, status: 'draft' | 'archived', us
 
 export async function deletePage(id: string, user: User) {
   const page = await requirePage(id);
+  // Safe delete: a live page must be unpublished (or archived) first, so a delete never takes a page offline by surprise.
+  if (page.status === 'published') throw new AppError(409, `“${page.name}” is live. Unpublish or archive it first, then delete it.`);
   await transaction(async client => {
     const variants = await client.query<{ design_id: string }>('SELECT design_id FROM page_variants WHERE page_id = $1', [id]);
     await client.query('DELETE FROM landing_pages WHERE id = $1', [id]);

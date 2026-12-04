@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
+import { publishFilled } from '../support/placeholders';
 
 process.env.OVELIO_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
@@ -80,7 +81,7 @@ test('SIT-13 multi-step forms render steps with progress, and progressive profil
   assert.doesNotMatch(renderFormHtml(row, { action: '/submit', known }), /name="company"/);
 
   const page = await pages.createPage({ name: 'SIT multi page', templateKey: 'saas-demo', formId: created.id, slug: 'sit-multi' }, user);
-  await pages.publishPage(page.id, user);
+  await publishFilled(pages, page.id, user);
   const served = await (await pub.servePage(new Request('http://localhost/s/sit-multi', { headers: { cookie: 'ov_vid=sit13-visitor-01' } }), 'sit-multi')).text();
   assert.doesNotMatch(served, /name="company"/);
   const stranger = await (await pub.servePage(new Request('http://localhost/s/sit-multi'), 'sit-multi')).text();
@@ -91,10 +92,10 @@ test('SIT-14 rollback republishes a past snapshot; a changed slug redirects with
   const created = await pages.createPage({ name: 'SIT rollback', templateKey: 'blank', slug: 'sit-rollback' }, user);
   const design = await pages.loadDesign((await pages.getPage(created.id)).designId);
   await pages.saveDesign(design.designId, { version: design.version, document: {}, html: '<section><h1>First launch</h1></section>', css: design.css }, user);
-  await pages.publishPage(created.id, user);
+  await publishFilled(pages, created.id, user);
   const second = await pages.loadDesign(design.designId);
   await pages.saveDesign(design.designId, { version: second.version, document: {}, html: '<section><h1>Second launch</h1></section>', css: design.css }, user);
-  await pages.publishPage(created.id, user);
+  await publishFilled(pages, created.id, user);
   const history = await pages.listPublications(created.id);
   assert.equal(history.length, 2);
   assert.equal(history[0].live, true);
@@ -126,7 +127,7 @@ test('SIT-15 funnel branching routes by form answer and reports conversion per b
   let formId = '';
   for (const [index, key] of ['saas-demo', 'ebook-download', 'live-webinar'].entries()) {
     const created = await pages.createPage({ name: `SIT branch ${index}`, templateKey: key, slug: `sit-branch-${index}` }, user);
-    await pages.publishPage(created.id, user);
+    await publishFilled(pages, created.id, user);
     ids.push(created.id);
     if (index === 0) formId = created.formId!;
   }
@@ -169,11 +170,11 @@ test('SIT-16 the page template factory is deterministic, covers every industry a
   const bad = { ...first[0], html: first[0].html.replace('<section', '<section onclick="alert(1)"') + '<script>alert(1)</script>' };
   assert.ok(validatePageTemplate(bad).includes('contains script'));
   assert.ok(validatePageTemplate({ ...first[0], html: first[0].html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/, '') }).includes('needs exactly one h1'));
-  const { pageTemplates } = await import('../../src/templates/pages');
-  assert.equal(templateCatalog().length, first.length + pageTemplates.length, 'curated and factory templates all pass');
+  const { pageTemplates, cataloguePages } = await import('../../src/templates/pages');
+  assert.equal(templateCatalog().length, first.length + pageTemplates.length + cataloguePages.length, 'curated, factory and 3.0 catalogue templates all pass');
   assert.ok(catalogSummaries().some(item => item.source === 'factory' && item.industry === 'E-commerce'));
   const created = await pages.createPage({ name: 'SIT factory page', templateKey: 'f-events-event-registration', slug: 'sit-factory' }, user);
-  await pages.publishPage(created.id, user);
+  await publishFilled(pages, created.id, user);
   const html = await (await pub.servePage(new Request('http://localhost/s/sit-factory'), 'sit-factory')).text();
   assert.match(html, /Momentum Summit 2027/);
   assert.match(html, /name="ticket"/, 'the generated form is live on the page');

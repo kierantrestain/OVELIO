@@ -1,0 +1,39 @@
+/my-work {"dialog":5,"request":1,"skipped (destructive)":1,"not clickable":1}
+/overview {"dialog":1}
+/setup {"request":2,"not clickable":1}
+/crm {"dialog":24}
+/crm/companies {"dialog":8}
+/crm/leads {"dialog":37,"request":1}
+/sales {"dialog":17}
+/sales/tasks {"skipped (destructive)":1,"dialog":4,"request":2,"not clickable":2}
+/sales/inbox {"inert":2,"request":4,"dialog":3}
+/sales/calendar {"dialog":6,"request":1}
+/sales/sequences {"inert":1,"dialog":1,"request":2}
+/sales/proposals {}
+/sales/invoices {}
+/sales/revenue {"dialog":6,"skipped (destructive)":1,"request":1}
+/sales/forecast {"dialog":10}
+/sales/products {"skipped (destructive)":3,"dialog":4}
+/crm/segments {"dialog":6,"request":2,"skipped (destructive)":2}
+/crm/consent {"dialog":2}
+/marketing/emails {"dialog":5,"inert":1,"skipped (destructive)":2}
+/marketing {"skipped (destructive)":1,"inert":1,"request":1}
+/marketing/templates {"dialog":40,"inert":5,"navigated":6,"request":31,"skipped (destructive)":4}
+/marketing/lists {"dialog":2,"skipped (destructive)":2}
+/marketing/brand {"dialog":9,"skipped (destructive)":2}
+/marketing/media {"request":1,"inert":1,"skipped (destructive)":1}
+/marketing/transactional {"dialog":1}
+/marketing/deliverability {"dialog":1,"request":1}
+/sites {"skipped (destructive)":1,"dialog":6}
+/sites/forms {"dialog":1}
+/sites/funnels {}
+/sites/domains {"dialog":1}
+/sites/assets {"inert":1,"dialog":1,"skipped (destructive)":1}
+/sites/popups {"dialog":2,"skipped (destructive)":1}
+/sites/dynamic-content {"dialog":3,"skipped (destructive)":1}
+/automations {"dialog":1,"skipped (destructive)":1}
+/automations/templates {"dialog":4}
+/automations/runs {"dialog":5,"request":1}
+/automations/emails {"dialog":4,"skipped (destructive)":2}
+/automations/webhooks {"dialog":2,"skipped (destructive)":1}
+/automations/categories {"dialog":3,"skipped (destructive)":2}

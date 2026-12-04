@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { documentWithoutPlaceholders, withoutPlaceholders } from '../support/placeholders';
 import { apiClient, testEnv } from './client';
 
 test('OVELIO 2.0 records exist for the persistence checks', { timeout: 120000 }, async () => {
@@ -16,6 +17,9 @@ test('OVELIO 2.0 records exist for the persistence checks', { timeout: 120000 },
   const pageTemplates = await api.get<{ items: { key: string; hasForm: boolean }[] }>('/sites/templates');
   const template = pageTemplates.items.find(item => !item.hasForm) ?? pageTemplates.items[0];
   const page = await api.get<{ id: string }>('/sites/pages', 'POST', { name: 'Persisted page ' + tag, templateKey: template.key, slug: 'persisted-' + tag });
+  // 3.0 (O3-D5): template placeholders must be replaced before publishing, as the author would in the builder.
+  const pageDesign = await api.get<{ version: number; document: unknown; html: string; css: string }>('/sites/pages/' + page.id + '/design');
+  await api.get('/sites/pages/' + page.id + '/design', 'PATCH', { version: pageDesign.version, document: documentWithoutPlaceholders(pageDesign.document), html: withoutPlaceholders(pageDesign.html), css: pageDesign.css });
   const published = await api.get<{ status: string }>('/sites/pages/' + page.id + '/publish', 'POST');
   assert.equal(published.status, 'published');
   const flow = await api.get<{ id: string }>('/journeys/flows', 'POST', {

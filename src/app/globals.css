@@ -3,14 +3,18 @@
 @import "@astryxdesign/theme-neutral/theme.css";
 @import "@astryxdesign/theme-neutral/fonts.css";
 
-/* OVELIO identity: Astryx neutral surfaces with a restrained blue accent.
-   Unlayered rules override the theme's layered tokens on the theme root only. */
+/* OVELIO 3.0 identity: Astryx neutral surfaces, a quiet warm-grey canvas and a deep green accent (visual reference
+   01–08). Unlayered rules override the theme's layered tokens on the theme root only. A company accent set in
+   Settings › Company still overrides the accent (src/components/shell.tsx). */
 [data-astryx-theme="neutral"] {
-  --color-accent: light-dark(#2457d6, #7ea2ff);
-  --color-accent-muted: light-dark(#dbe5fb, #24345c);
-  --color-text-accent: light-dark(#1f4fc4, #9db8ff);
-  --color-icon-accent: light-dark(#2457d6, #7ea2ff);
-  --color-on-accent: light-dark(#ffffff, #0d1630);
+  --color-accent: light-dark(#1f5c4a, #6cc4a4);
+  --color-accent-muted: light-dark(#dcebe4, #1d3a31);
+  --color-text-accent: light-dark(#1a5240, #8fd6bb);
+  --color-icon-accent: light-dark(#1f5c4a, #6cc4a4);
+  --color-on-accent: light-dark(#ffffff, #0b1f19);
+  --color-background-body: light-dark(#f5f6f4, #111413);
+  --ov-canvas: light-dark(#f5f6f4, #111413);
+  --ov-ink-soft: light-dark(#5b645f, #a7b1ac);
   --ov-chart: var(--color-accent);
   --ov-chart-muted: var(--color-accent-muted);
   /* Layout rhythm: 4px base, 20px between page blocks, 16px inside panels. */
@@ -104,13 +108,13 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 
 /* Brand */
 .ov-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: var(--font-weight-bold); letter-spacing: .14em; font-size: var(--font-size-sm); color: var(--color-text-primary); }
-.ov-brand-mark { width: 22px; height: 22px; border-radius: 7px; background: conic-gradient(from 210deg, var(--color-accent), #7c9cf5, var(--color-accent)); box-shadow: inset 0 0 0 5px var(--color-background-surface); outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.ov-brand-mark { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--color-background-surface) 0 28%, var(--color-accent) 30% 100%); }
 
 /* Sign in */
 .ov-login { min-height: 100dvh; display: grid; grid-template-columns: minmax(360px, 480px) 1fr; background: var(--color-background-surface); }
 .ov-login-form { display: grid; align-content: center; gap: 32px; padding: 48px; }
 .ov-login-form form { display: grid; gap: 16px; }
-.ov-login-art { position: relative; overflow: hidden; display: grid; place-items: center; background: radial-gradient(120% 90% at 80% 10%, #3b6cf0 0%, #1d3fa8 45%, #0f1f5c 100%); color: #fff; }
+.ov-login-art { position: relative; overflow: hidden; display: grid; place-items: center; background: radial-gradient(120% 90% at 80% 10%, #3f8a70 0%, #1f5c4a 45%, #0f2e25 100%); color: #fff; }
 .ov-login-art p { color: #fff; font-size: clamp(2.4rem, 5vw, 4.25rem); line-height: 1.02; font-weight: 600; letter-spacing: -0.03em; margin: 0; }
 .ov-login-art::before, .ov-login-art::after { content: ""; position: absolute; border: 1px solid rgb(255 255 255 / .16); border-radius: 50%; }
 .ov-login-art::before { width: 70vmin; height: 70vmin; }
@@ -142,7 +146,7 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 .ov-page:has(> .ov-wide), .ov-page:has(> * > .ov-wide) { max-width: none; }
 @media (max-width: 860px) {
   .ov-brand-link { width: auto; }
-  .ov-cmd-trigger span { display: none; }
+  .ov-cmd-trigger .ov-cmd-trigger-text, .ov-cmd-trigger .ov-cmd-trigger-kbd { display: none; }
 }
 
 /* ── Design system pass (UX lane) ────────────────────────────────────────── */
@@ -265,3 +269,67 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 .ov-dash-item { min-width: 0; }
 .ov-dash-item--kpis { grid-column: 1 / -1; }
 @media (max-width: 1100px) { .ov-dash { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── OVELIO 3.0 shell (workstream A) ─────────────────────────────────────── */
+/* Workspace sub-navigation: every page of the active workspace as an underlined tab row that scrolls sideways. */
+.ov-subnav { border-bottom: 1px solid var(--color-border); background: var(--color-background-surface); position: sticky; top: 0; z-index: 2; }
+.ov-subnav ul { display: flex; gap: 2px; margin: 0 auto; padding: 0 32px; list-style: none; overflow-x: auto; scrollbar-width: none; max-width: 1560px; }
+.ov-page:has(> .ov-wide) { max-width: none; }
+.ov-subnav ul::-webkit-scrollbar { display: none; }
+.ov-subnav li { display: flex; align-items: stretch; flex-shrink: 0; }
+.ov-subnav li[data-divider]::before { content: ""; width: 1px; margin: 12px 8px; background: var(--color-border); }
+.ov-subnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--color-text-secondary); text-decoration: none; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); border-bottom: 2px solid transparent; white-space: nowrap; }
+.ov-subnav a:hover { color: var(--color-text-primary); }
+.ov-subnav a[aria-current="page"] { color: var(--color-text-primary); border-bottom-color: var(--color-accent); }
+.ov-subnav a:focus-visible { outline-offset: -2px; }
+@media (max-width: 860px) { .ov-subnav ul { padding: 0 12px; } }
+
+/* Side navigation footer: setup progress, workspace identity, shortcuts and sign out. */
+.ov-sidenav-footer { gap: 8px; }
+.ov-sidenav-workspace { display: flex; align-items: center; gap: 10px; padding: 8px; border-top: 1px solid var(--color-border); }
+.ov-sidenav-workspace > span:last-child { display: grid; min-width: 0; }
+.ov-sidenav-avatar { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; background: var(--color-accent-muted); color: var(--color-text-accent); font-weight: var(--font-weight-bold); }
+.ov-setup-link { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: var(--radius-container); background: var(--color-accent-muted); color: var(--color-text-accent); text-decoration: none; }
+.ov-setup-link > span { display: grid; gap: 2px; font-size: var(--font-size-sm); }
+.ov-setup-link > span > span { color: var(--color-text-secondary); }
+.ov-setup-link:hover { outline: 1px solid var(--color-accent); }
+
+/* Keyboard shortcuts list */
+.ov-shortcuts { display: grid; gap: 8px; margin: 0; }
+.ov-shortcuts > div { display: grid; grid-template-columns: minmax(150px, auto) 1fr; gap: 12px; align-items: center; }
+.ov-shortcuts dt { display: flex; gap: 4px; align-items: center; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.ov-shortcuts dd { margin: 0; }
+
+/* First-run setup */
+.ov-setup { max-width: 960px; }
+.ov-setup-progress { display: grid; gap: 12px; }
+.ov-setup-progress > div:first-child { display: grid; gap: 2px; }
+.ov-setup-bar { height: 8px; border-radius: 999px; background: var(--color-accent-muted); overflow: hidden; }
+.ov-setup-bar > span { display: block; height: 100%; background: var(--color-accent); border-radius: inherit; transition: width .3s; }
+.ov-setup-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ov-setup-step { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-container); background: var(--color-background-surface); }
+.ov-setup-step[data-status="done"] { background: transparent; }
+.ov-setup-step[data-status="attention"], .ov-setup-step[data-status="unknown"] { border-color: var(--color-border-warning, #d9a400); }
+.ov-setup-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-background-muted); color: var(--color-text-secondary); }
+.ov-setup-step[data-status="done"] .ov-setup-icon { background: var(--color-accent); color: var(--color-on-accent); }
+.ov-setup-step[data-status="attention"] .ov-setup-icon { background: var(--color-warning-muted, #fff3cd); color: var(--color-on-warning-muted, #6b4e00); }
+.ov-setup-body { display: grid; gap: 4px; min-width: 0; }
+.ov-setup-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ov-setup-actions { justify-content: flex-end; }
+@media (max-width: 640px) {
+  .ov-setup-step { grid-template-columns: 32px minmax(0, 1fr); }
+  .ov-setup-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
+/* Quieter, denser surfaces (visual reference 01–08): flat cards on the warm canvas, tighter page rhythm. */
+.ov-page { padding-top: 20px; }
+.ov-page h1 { font-size: var(--font-size-xl); letter-spacing: -0.01em; }
+.astryx-card { box-shadow: none; }
+@media (max-width: 480px) {
+  .ov-env-short { display: none; }
+  .ov-env { padding: 0 8px; }
+  .ov-topbar-actions { gap: 0; }
+}
+/* Grid children never grow past their track: wide tables scroll inside their own frame instead of pushing the page. */
+.ov-stack > *, .ov-stack-sm > *, .ov-panel > * { min-width: 0; max-width: 100%; }
+.astryx-card { min-width: 0; }

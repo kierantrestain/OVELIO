@@ -1,0 +1,78 @@
+
+> ovelio@2.0.0 test:integration
+> node --import tsx --test test/integration/*.test.ts
+
+TAP version 13
+# Subtest: CAL-05 PostgreSQL serializes overlapping public bookings across booking types
+ok 1 - CAL-05 PostgreSQL serializes overlapping public bookings across booking types
+  ---
+  duration_ms: 5420.524349
+  type: 'test'
+  ...
+# Subtest: IQ-25 one captured lead becomes a paid client and renews once per period
+ok 2 - IQ-25 one captured lead becomes a paid client and renews once per period
+  ---
+  duration_ms: 29276.185114
+  type: 'test'
+  ...
+# Payment confirmation uses the local manual settlement path.
+# Subtest: JRN-12 the Compose gateway forwards inbound webhook credentials and acknowledges one delivery
+ok 3 - JRN-12 the Compose gateway forwards inbound webhook credentials and acknowledges one delivery
+  ---
+  duration_ms: 608.886516
+  type: 'test'
+  ...
+# Subtest: INB-01 mailbox ownership and sharing apply across authenticated console surfaces
+    # Subtest: INB-02 record ownership and administrator privileges do not grant mailbox content
+    ok 1 - INB-02 record ownership and administrator privileges do not grant mailbox content
+      ---
+      duration_ms: 10904.649711
+      type: 'test'
+      ...
+    # Subtest: INB-03 owner sharing and member removal apply to existing sessions
+    ok 2 - INB-03 owner sharing and member removal apply to existing sessions
+      ---
+      duration_ms: 5514.576232
+      type: 'test'
+      ...
+    # Subtest: INB-04 disabled owners, connection revocation and disconnection close content access
+    ok 3 - INB-04 disabled owners, connection revocation and disconnection close content access
+      ---
+      duration_ms: 13470.480117
+      type: 'test'
+      ...
+    1..3
+ok 4 - INB-01 mailbox ownership and sharing apply across authenticated console surfaces
+  ---
+  duration_ms: 35399.967541
+  type: 'test'
+  ...
+# Subtest: OVELIO 2.0 records exist for the persistence checks
+ok 5 - OVELIO 2.0 records exist for the persistence checks
+  ---
+  duration_ms: 1081.182499
+  type: 'test'
+  ...
+# Subtest: real audience, newsletter, suppression and welcome workflows
+ok 6 - real audience, newsletter, suppression and welcome workflows
+  ---
+  duration_ms: 72729.721236
+  type: 'test'
+  ...
+# Confirmed native contacts, list membership, test and bulk mail, cross-engine unsubscribe and workflow delivery.
+# Subtest: extended audience, delivery, automation and analytics capabilities across all three engines
+ok 7 - extended audience, delivery, automation and analytics capabilities across all three engines
+  ---
+  duration_ms: 54043.726444
+  type: 'test'
+  ...
+# Verified full Mautic 7.2.2, Listmonk v6.2.0, and Umami v3.5.0 Phase 1 & Phase 2 APIs end-to-end against live services.
+1..7
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 133649.444862

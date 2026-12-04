@@ -9,7 +9,7 @@ test('UX-20 a compact environment badge replaces the preview banner and explains
   await page.goto('/crm');
   await settle(page);
   await expect(page.getByText('Every record here is demonstration data')).toHaveCount(0);
-  const badge = page.getByRole('button', { name: /Preview environment with sample data/ });
+  const badge = page.getByRole('button', { name: /Preview · sample data/ });
   await expect(badge).toBeVisible();
   await badge.focus();
   await page.keyboard.press('Enter');

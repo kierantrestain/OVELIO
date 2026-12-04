@@ -12,15 +12,15 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel('Email address').fill(environment.email);
   await page.getByLabel('Password').fill(environment.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page).toHaveURL(/\/my-work$/);
 });
 
 test('console navigation and an interactive CSV import', async ({ page }) => {
-  // The Overview home greets the signed-in user, so check the route and its page heading.
-  await expect(page).toHaveURL(/\/overview$/);
+  // OVELIO 3.0 lands on My work, which greets the signed-in user, so check the route and its page heading.
+  await expect(page).toHaveURL(/\/my-work$/);
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-  // OVELIO 2.0 workspaces: each side-navigation entry opens its workspace with a page heading. CRM last, for the import.
-  for (const [section, path] of [['Sales', '/sales'], ['Marketing', '/marketing'], ['Automations', '/automations'], ['Analytics', '/analytics'], ['Settings', '/settings'], ['CRM', '/crm']]) {
+  // OVELIO 3.0 side navigation: each entry opens its page with a heading. Contacts last, for the import.
+  for (const [section, path] of [['Deals', '/sales'], ['Newsletters', '/marketing/emails'], ['Automation', '/automations'], ['Reports', '/analytics'], ['Settings', '/settings'], ['Contacts', '/crm']]) {
     await page.getByRole('link', { name: section, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(path.replace('/', '\\/') + '$'));
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();

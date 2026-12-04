@@ -3,7 +3,7 @@
 // The full-screen Email Studio: GrapesJS 0.23.9 + grapesjs-mjml (BSD-3-Clause) inside OVELIO's own chrome.
 // GrapesJS loads only in the browser (dynamic import in an effect). The server compiles the MJML on every save.
 import {
-  ArrowLeft, Blocks, Bookmark, Code2, Copy, Eye, History, ImageIcon, Inbox, Layers, MailCheck, Monitor, Redo2, RefreshCw, Save, Send,
+  ArrowLeft, Blocks, PenLine, Bookmark, Code2, Copy, Eye, History, ImageIcon, Inbox, Layers, MailCheck, Monitor, Redo2, RefreshCw, Save, Send,
   SlidersHorizontal, Smartphone, Undo2,
 } from 'lucide-react';
 import NextLink from 'next/link';
@@ -27,6 +27,7 @@ import { AsyncState, ConfirmDialog, Empty, Feedback, FormActions, Modal, SlideDr
 import { Selector } from '@astryxdesign/core/Selector';
 import { studioBlocks } from './blocks';
 import { EmailFrame, MediaPicker, PreviewDialog, SentTestsDrawer, TestSendDialog } from './common';
+import { WritePanel } from './write-panel';
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
 type Selected = { type: string; name: string; rule: VisibilityRule | null } | null;
@@ -54,7 +55,8 @@ function relative(at: number, now: number) {
 
 const mergeSelect = `<select class="ov-studio-rte-select" aria-label="Insert personalisation" title="Insert personalisation"><option value="">{{ }} Personalise</option>${mergeTags.map(tag => `<option value="${tag.tag}${tag.group === 'Contact' && tag.tag === 'contact.first_name' ? ' | there' : ''}">${tag.label}</option>`).join('')}</select>`;
 
-export function EmailStudio({ id }: { id: string }) {
+export function EmailStudio({ id, returnTo }: { id: string; returnTo?: string }) {
+  const back = returnTo ? { href: returnTo, label: 'Newsletter', aria: 'Back to newsletter' } : { href: '/marketing/templates?tab=designs', label: 'Marketing', aria: 'Back to Marketing' };
   const preview = usePreview();
   const canvasRef = useRef<HTMLDivElement>(null);
   const blocksRef = useRef<HTMLDivElement>(null);
@@ -80,7 +82,8 @@ export function EmailStudio({ id }: { id: string }) {
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [history, setHistory] = useState({ undo: false, redo: false });
   const [selected, setSelected] = useState<Selected>(null);
-  const [leftTab, setLeftTab] = useState<'blocks' | 'layers'>('blocks');
+  const [leftTab, setLeftTab] = useState<'write' | 'blocks' | 'layers'>('blocks');
+  const [editorReady, setEditorReady] = useState<Editor | null>(null);
   const [rightTab, setRightTab] = useState<'style' | 'settings'>('style');
   const [mobilePanel, setMobilePanel] = useState<'left' | 'right' | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
@@ -226,6 +229,7 @@ export function EmailStudio({ id }: { id: string }) {
       });
       const syncHistory = () => setHistory({ undo: editor.UndoManager.hasUndo(), redo: editor.UndoManager.hasRedo() });
       editor.on('update', () => { markDirty(); syncHistory(); });
+      setEditorReady(editor);
       editor.on('undo redo', syncHistory);
       editor.on('component:toggled', () => {
         const component = editor.getSelected();
@@ -242,6 +246,7 @@ export function EmailStudio({ id }: { id: string }) {
       window.removeEventListener('beforeunload', warn);
       window.clearTimeout(timerRef.current);
       editorRef.current = null;
+      setEditorReady(null);
       instance?.destroy();
     };
     // The editor is created once per design id; the helpers it calls only read refs.
@@ -298,13 +303,13 @@ export function EmailStudio({ id }: { id: string }) {
   const isSection = !!selected && sectionTypes.includes(selected.type);
 
   if (loadError) return <div className="ov-studio-error"><Banner status="error" title="This email could not be opened" description={loadError} />
-    <NextLink href="/marketing/templates?tab=designs">Back to My designs</NextLink></div>;
+    <NextLink href={back.href}>{returnTo ? 'Back to newsletter' : 'Back to My designs'}</NextLink></div>;
 
   return <div className={`ov-studio ${mobilePanel ? 'ov-studio--panel-' + mobilePanel : ''}`}>
     <header className="ov-studio-top">
       <div className="ov-studio-top-row">
-        <NextLink href="/marketing/templates?tab=designs" className="ov-studio-back" aria-label="Back to Marketing" onClick={() => { void flush().catch(() => {}); }}>
-          <ArrowLeft size={16} aria-hidden="true" /><span>Marketing</span>
+        <NextLink href={back.href} className="ov-studio-back" aria-label={back.aria} onClick={() => { void flush().catch(() => {}); }}>
+          <ArrowLeft size={16} aria-hidden="true" /><span>{back.label}</span>
         </NextLink>
         <input className="ov-studio-name" aria-label="Email name" value={meta.name} onChange={event => updateMeta('name', event.target.value)} maxLength={120} placeholder="Untitled email" />
         <span className={`ov-studio-status ov-studio-status--${saveState}`} role="status" aria-live="polite">
@@ -355,12 +360,14 @@ export function EmailStudio({ id }: { id: string }) {
     <div className="ov-studio-body">
       <aside className="ov-studio-left" aria-label="Blocks and layers">
         <div className="ov-studio-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={leftTab === 'write'} onClick={() => setLeftTab('write')}><PenLine size={15} />Write</button>
           <button type="button" role="tab" aria-selected={leftTab === 'blocks'} onClick={() => setLeftTab('blocks')}><Blocks size={15} />Blocks</button>
           <button type="button" role="tab" aria-selected={leftTab === 'layers'} onClick={() => setLeftTab('layers')}><Layers size={15} />Layers</button>
         </div>
         <p className="ov-studio-hint" hidden={leftTab !== 'blocks'}>Drag a block onto the email. Sections go between sections; content goes inside a column.</p>
         <div ref={blocksRef} className="ov-studio-blocks" hidden={leftTab !== 'blocks'} />
         <div ref={layersRef} className="ov-studio-layers" hidden={leftTab !== 'layers'} />
+        {leftTab === 'write' ? <WritePanel editor={editorReady} onPickImage={() => { setAssetRequest(null); setPanel('media'); }} /> : null}
       </aside>
 
       <main className={`ov-studio-canvas ov-studio-canvas--${device}`} aria-label="Email canvas">

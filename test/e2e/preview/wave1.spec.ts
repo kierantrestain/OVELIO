@@ -1,5 +1,6 @@
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
 import { ruleToClass } from '../../../src/contracts/studio';
+import { documentWithoutPlaceholders, withoutPlaceholders } from '../../support/placeholders';
 import { expect, isPreviewRun, json, settle, test, unique } from './fixtures';
 
 // Wave one independent acceptance (Intelligence & Quality). Each test checks one TRACKER §7 acceptance criterion through
@@ -35,8 +36,15 @@ async function choose(page: Page, label: string, option: string | RegExp, scope:
 type Pipeline = { id: string; isDefault: boolean; stages: { id: string; name: string; outcome: string }[] };
 type PageDetail = { id: string; slug: string; formId: string | null; url: string; status: string };
 
+/** The author replaces the template's required placeholders with their own content (O3-D5), as editing them in the builder would. */
+async function fillPlaceholders(a: Api, pageId: string) {
+  const design = await a.get<{ version: number; document: unknown; html: string; css: string }>(`sites/pages/${pageId}/design`);
+  await a.send('PATCH', `sites/pages/${pageId}/design`, { version: design.version, document: documentWithoutPlaceholders(design.document), css: design.css, html: withoutPlaceholders(design.html) });
+}
+
 async function publishedPage(a: Api, templateKey: string, name: string): Promise<PageDetail> {
   const page = await a.send<PageDetail>('POST', 'sites/pages', { name, templateKey, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-') });
+  await fillPlaceholders(a, page.id);
   const published = await a.send<PageDetail>('POST', `sites/pages/${page.id}/publish`);
   return { ...published, formId: published.formId ?? page.formId };
 }
@@ -64,9 +72,9 @@ test('IQ-01 environment: a compact badge is in the top bar on every page and the
   for (const route of ['/overview', '/crm', '/sales', '/marketing/templates', '/sites', '/analytics', '/settings']) {
     await page.goto(route);
     await settle(page);
-    await expect(page.getByRole('button', { name: /Preview environment with sample data/ }), route).toBeVisible();
+    await expect(page.getByRole('button', { name: /Preview · sample data/ }), route).toBeVisible();
     await expect(page.getByText('Every record here is demonstration data'), route).toHaveCount(0);
-    await expect(page.getByRole('banner').getByRole('button', { name: /Preview environment/ }), `${route}: badge sits in the top bar`).toHaveCount(1);
+    await expect(page.getByRole('banner').getByRole('button', { name: /Preview · sample data/ }), `${route}: badge sits in the top bar`).toHaveCount(1);
   }
   expect(guard.problems()).toEqual([]);
 });
@@ -317,8 +325,8 @@ test('IQ-13 template factory: a generated email template opens in the studio and
   const factory = templates.items.find(item => item.source === 'factory')!;
   await page.goto('/marketing/templates');
   await settle(page);
-  await page.getByRole('searchbox', { name: 'Search' }).fill(factory.name);
-  await page.locator('.ov-studio-card').filter({ hasText: factory.name }).first().getByRole('button', { name: 'Use template' }).click();
+  await page.getByRole('searchbox', { name: 'Search templates' }).fill(factory.name);
+  await page.locator('.ov-studio-card').filter({ hasText: factory.name }).first().getByRole('button', { name: 'Edit design' }).click();
   await expect(page).toHaveURL(/\/studio\/email\/[0-9a-f-]{36}/, { timeout: 30_000 });
   const designId = /\/studio\/email\/([0-9a-f-]{36})/.exec(page.url())![1];
   const nameBox = page.getByRole('textbox', { name: 'Email name' });
@@ -455,16 +463,27 @@ test('IQ-19 page factory: a generated page template is created in the builder an
   await page.goto('/sites?create=page');
   const gallery = page.getByRole('dialog', { name: 'Choose a template' });
   await gallery.getByRole('textbox', { name: 'Search templates' }).fill('Event registration · Events');
-  await gallery.getByRole('button', { name: /Event registration · Events/ }).first().click();
+  // O3D: "Use template" is one click; naming the page and choosing its form is the preview's customise path.
+  await gallery.getByRole('button', { name: /Preview the Event registration · Events template/ }).first().click();
+  await page.getByRole('dialog', { name: /Event registration · Events/ }).getByRole('button', { name: 'Name it and choose a form…' }).click();
   const create = page.getByRole('dialog', { name: /New page from “Event registration · Events”/ });
   await create.getByRole('textbox', { name: 'Page name' }).fill(name);
   await create.getByRole('button', { name: 'Create and open the builder' }).click();
   await expect(page).toHaveURL(/\/studio\/page\/[0-9a-f-]{36}/, { timeout: 30_000 });
+  const pageId = /\/studio\/page\/([0-9a-f-]{36})/.exec(page.url())![1];
+  // The template's invented speakers are required placeholders: publishing is refused until the author replaces them.
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
-  const drawer = page.getByRole('dialog', { name: 'Publish and settings' });
+  let drawer = page.getByRole('dialog', { name: 'Publish and settings' });
+  await expect(drawer.getByText(/Template placeholders need real content/).first()).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 20_000 });
+  await fillPlaceholders(api(page.request, baseURL!), pageId);
+  await page.reload();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  drawer = page.getByRole('dialog', { name: 'Publish and settings' });
   await drawer.getByRole('button', { name: 'Publish now' }).click();
   await expect(drawer.getByText(/Published\. Live at/)).toBeVisible({ timeout: 20_000 });
-  const pageId = /\/studio\/page\/([0-9a-f-]{36})/.exec(page.url())![1];
   const detail = await api(page.request, baseURL!).get<PageDetail>(`sites/pages/${pageId}`);
   expect(detail.status).toBe('published');
   const live = await page.request.get(new URL(detail.url, baseURL).pathname);

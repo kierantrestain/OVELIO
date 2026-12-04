@@ -32,9 +32,41 @@ docker compose --env-file .env.client2 -p ovelio-client2 up -d --wait --wait-tim
 | Worker and SMTP policy | Retried, idempotent jobs for contact and segment sync, suppression and erasure, background imports and pre-send refreshes of scheduled newsletters; a sweep that reconciles suppressions across both engines; a consent and suppression check before every relayed email. |
 | Engines | Mautic 7.2.2 holds contacts, custom fields, segments, dynamic filters, tags, stages, companies, categories, lead scoring, notes, forms, assets, landing pages, dynamic web content, popups & bars, reports, webhooks and multi-action journeys. Listmonk 6.2.0 delivers newsletters, public archives, templates, media, bounces and transactional emails. Umami 3.5.0 records website traffic, realtime visitors, expanded metrics, events feed, sessions, heatmaps, saved segments & cohorts, goals, saved funnels, journeys, retention, attribution, revenue, Core Web Vitals, breakdowns, annotations, tracked links and pixels. Each keeps its own database on an isolated network. |
 
-Interface code lives in `src/components`: `ui.tsx` is the shared OVELIO kit over Astryx (panels, metrics, charts, heatmaps, alert dialogs, drawers, filter tokens, progress bars, feedback), `shell.tsx` is the application frame with breadcrumbs and command palette, and each section has one file. Contracts shared by the console and the API are in `src/contracts`.
+Interface code lives in `src/components`: `ui.tsx` is the shared OVELIO kit over Astryx (panels, metrics, charts, heatmaps, alert dialogs, drawers, filter tokens, progress bars, feedback), `shell.tsx` is the application frame with the grouped side navigation, workspace sub-navigation, breadcrumbs, command palette and keyboard shortcuts, and `nav.ts` is the single map of workspaces and pages. Each section has one file. Contracts shared by the console and the API are in `src/contracts`.
 
 ## First workflows
+
+OVELIO 3.0 groups everything into seven workspaces: **Home** (My work, Overview, Get set up), **CRM** (contacts, companies,
+leads, deals, tasks, inbox, calendar, sequences, proposals, invoices, revenue, forecast, products, segments, consent),
+**Marketing** (newsletters, campaigns, templates, lists, brand kit, media, transactional, deliverability), **Sites &
+Forms**, **Automation**, **Reports** and **Settings** (workspace, connections and CRM setup: pipelines, custom fields,
+lifecycle and lead scoring). Every 2.0 address still works. The side navigation shows everyday pages; every page of the
+current workspace is listed in the bar above the page. Press `Ctrl/Cmd+K` or `/` to search, `?` for shortcuts and
+`g` then a letter to jump (for example `g c` Contacts, `g d` Deals, `g n` Newsletters).
+
+1. **Get set up** (Home › Get set up, administrators): seven steps from company details, brand kit, contacts, pipeline,
+   your mailbox and the sending domain to a first newsletter. Each status is read live from the workspace (for example
+   SPF, DKIM and DMARC for the sender domain, or the OAuth settings a mailbox connection needs); non-essential steps can
+   be skipped and resumed.
+2. **My work** is the daily start page: your open pipeline (weighted value labelled as an estimate), overdue and
+   today's tasks with complete and reschedule, leads waiting on you, deals at risk and quick actions.
+3. **Leads** (CRM › Leads): new, working, qualified and disqualified leads from forms, chats, bookings and imports, with
+   source and UTM, owner, score factors, next action and last activity. Disqualifying needs a reason; converting creates
+   a deal or links the open one instead of creating a duplicate.
+4. **Newsletters** (Marketing › Newsletters › Create newsletter): a saved draft walks through Design, Audience & sender,
+   Review & test and Schedule & send, autosaving with conflict detection, so you can leave and resume. Subject and
+   sender belong to the newsletter, not the shared design. Review runs every check again on the server at launch
+   (unsubscribe link, postal address, required template placeholders, links, image descriptions, sender, audience,
+   schedule); a launch is claimed once, and the approved content is snapshotted. Test sends go to workspace members
+   only. In the Email Studio, the **Write** tab edits the email's words, buttons and images as plain fields.
+5. **Landing pages**: choose a template (search, industry, use case, layout, favourites, device preview) or a blank
+   page, insert sections from the Insert panel, reorder them with the section toolbar's up and down buttons, hide,
+   duplicate or save a section for reuse, and publish from the checklist: title and description, social image, forms
+   with consent, links, image descriptions and required placeholders are checked again by the server before a page goes
+   live.
+
+The workflows below are unchanged from 2.0 except where noted.
+
 
 1. Import an Audience CSV (up to 25 MB and 200,000 rows) with `email`, `first_name`, `last_name`, `company`, `phone`, `position`, `city`, `country`, `website`, `tags` and `consent`, plus one column per custom contact field named by its alias (download the starter CSV template inside the Import dialog). Map columns to core or custom fields, run a dry run to see what would be created, updated or skipped, then import in the background with progress and a downloadable list of skipped rows. Use `opted_in` and record where and when permission was obtained for recipients who have given it.
 2. Create dynamic or manual segments, custom contact and company fields (with values editable on each contact and included in exports), tags, lifecycle stages, B2B companies, lead scoring rules and triggers with their actions, and suppressions, sync segments into newsletter mailing lists, and inspect unified contact engagement, bounces and direct email sends.
@@ -147,6 +179,16 @@ npm run test:e2e:preview   # after npm run build: every workspace and the accept
 The integration and browser suites require the local Compose stack and use synthetic addresses. Set `OVELIO_TEST_CHROMIUM` to use an existing Chromium binary instead of installing one. CI also checks restart persistence, a second installation, and a restore into a fresh project. See [Third-party notices](NOTICE.md) before redistributing OVELIO.
 
 ## Known limitations
+
+OVELIO 3.0 additions:
+
+- Contact import accepts CSV only; XLSX import was not added because no vetted, maintained dependency was available.
+- Newsletter audiences choose mailing lists; excluding a list is not available because the newsletter engine has no
+  exclusion lists. Recurring editions, subject-line A/B tests and a public edition archive are not part of 3.0.
+- Template placeholders (customer quotes, statistics, client logos, prices, dates) must be replaced with real content or
+  removed before a page publishes or a newsletter launches; OVELIO cannot verify that replacement content is true.
+- Live delivery, mailbox, calendar, payment and messaging providers were verified with fixtures and the local Compose
+  stack, not with live customer accounts (see `docs/release/evidence/ovelio-3/`).
 
 - Card payments need `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; the Checkout, webhook and refund code is unit-tested against Stripe's documented formats with signed sample events, but has not yet run against a live Stripe test account. Accounting systems (Xero, QuickBooks) are fed by the invoice CSV export in their import layout; there is no direct API sync yet.
 - Revenue states are reported per currency and never converted. Proposal acceptance is a simple electronic signature with an evidence record, not a qualified or advanced electronic signature; use a dedicated signing provider where the law or the contract requires one.

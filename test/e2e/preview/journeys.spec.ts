@@ -50,7 +50,7 @@ test('UX-10 J2 a deal dragged to another stage is still there after reload', asy
   const deal = await json<{ id: string }>(await post(page.request, origin, '/api/console/sales/deals', { name, amount: 1200, pipelineId: pipeline.id, stageId: from.id }));
 
   await page.goto('/sales');
-  const card = page.getByRole('button', { name: new RegExp('^' + escapeRegExp(name)) });
+  const card = page.getByRole('group', { name: new RegExp('^' + escapeRegExp(name)) }); // 3.0: deal cards are groups (they hold a link and a menu)
   const column = page.locator(`section[aria-label^="${to.name}:"]`);
   await expect(card).toBeVisible();
   const source = (await card.boundingBox())!;
@@ -64,7 +64,7 @@ test('UX-10 J2 a deal dragged to another stage is still there after reload', asy
   expect((await moved).ok()).toBe(true);
 
   await page.reload();
-  await expect(column.getByRole('button', { name: new RegExp('^' + escapeRegExp(name)) })).toBeVisible();
+  await expect(column.getByRole('group', { name: new RegExp('^' + escapeRegExp(name)) })).toBeVisible();
   const saved = await json<{ stageId?: string; deal?: { stageId: string } }>(await page.request.get('/api/console/sales/deals/' + deal.id));
   expect(saved.stageId ?? saved.deal?.stageId).toBe(to.id);
   expect(guard.problems()).toEqual([]);

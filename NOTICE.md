@@ -37,6 +37,10 @@ The [upstream license texts](deploy/licenses) accompany this repository. [Packag
 | Nodemailer and `smtp-server` | 10.6.1, 3.21.7 | MIT-0 |
 | Zod, tsx, Papa Parse, sanitize-html | 4.6.7, 4.23.15, 5.5.2, 2.18.2 | MIT |
 
+| Development and test tool (not in the runtime image) | Release | License (from the pinned package metadata) |
+| --- | --- | --- |
+| axe-core and `@axe-core/playwright` (WCAG checks in the release evidence) | 4.14.1, 4.14.0 | MPL-2.0; used unmodified as a dev dependency |
+
 OVELIO uses Astryx's components and neutral theme with its own colour tokens and brand mark. It does not reproduce Astryx, Meta, Umami or other upstream branding.
 
 You can charge for hosting or distribution. For distributed GPL or AGPL covered binaries and images, provide corresponding source for the exact distributed versions, including applicable modifications and build scripts, through a mechanism permitted by the licence. A modified AGPL-covered service needs a prominent way for network users to receive the corresponding source. Retain Umami's MIT copyright and permission text. Assess the combined work and any plugins separately before choosing commercial distribution terms. [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html), [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html), [GNU aggregate guidance](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation).

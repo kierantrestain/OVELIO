@@ -4,7 +4,7 @@
 // inline owner and stage edits, bulk changes, saved views (platform views 'contacts' and 'companies'), CSV import
 // and export. Creating, importing and editing reuse the audience forms.
 import '@/styles/crm.css';
-import { Combine, Download, Plus, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, Columns3, Combine, Download, Plus, Upload } from 'lucide-react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -12,11 +12,13 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { DateInput } from '@astryxdesign/core/DateInput';
+import { IconButton } from '@astryxdesign/core/IconButton';
 import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Table, pixel } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { useToast } from '@astryxdesign/core/Toast';
 import { Token } from '@astryxdesign/core/Token';
 import Papa from 'papaparse';
 import type { Stage, Tag } from '@/contracts';
@@ -25,7 +27,7 @@ import type { SavedView } from '@/contracts/platform';
 import { api, saveFile, useAction, useResource } from '../client';
 import { CompanyForm, ContactForm, ImportForm } from '../audience';
 import { useUser } from '../shell';
-import { AsyncState, ConfirmDialog, DataTable, Empty, Feedback, FilterBar, FilterRow, FormActions, PageHeader, Pager, Panel, SlideDrawer, StatusBadge, Toolbar } from '../ui';
+import { AsyncState, ConfirmDialog, DataTable, Empty, Feedback, FilterBar, FilterRow, FormActions, Modal, PageHeader, Pager, Panel, SlideDrawer, StatusBadge, Toolbar } from '../ui';
 import type { Tone } from '../ui';
 import { OwnerSelect, money, relative, shortDate, useTeam } from './common';
 
@@ -34,8 +36,10 @@ const consentTone: Record<string, [string, Tone]> = { opted_in: ['Opted in', 'su
 type ContactFilters = { q: string; ownerId: string; stage: string; tag: string; hasOpenDeal: string; activityAfter: string; activityBefore: string; consent: string };
 const noContactFilters: ContactFilters = { q: '', ownerId: '', stage: '', tag: '', hasOpenDeal: '', activityAfter: '', activityBefore: '', consent: '' };
 
-function SavedViews<T extends Record<string, string>>({ object, filters, sort, onApply }: {
-  object: 'contacts' | 'companies'; filters: T; sort: { field: string; direction: 'asc' | 'desc' }; onApply: (filters: Partial<T>, sort: { field: string; direction: 'asc' | 'desc' } | null) => void;
+/** Team-shared saved views for a CRM list (platform views contract). Columns are saved with the view when the list has a chooser. */
+export function SavedViews<T extends Record<string, string>>({ object, filters, sort, columns, onApply }: {
+  object: string; filters: T; sort: { field: string; direction: 'asc' | 'desc' }; columns?: string[];
+  onApply: (filters: Partial<T>, sort: { field: string; direction: 'asc' | 'desc' } | null, columns: string[]) => void;
 }) {
   const views = useResource<SavedView[]>(`/platform/views?object=${object}`);
   const action = useAction();
@@ -47,12 +51,12 @@ function SavedViews<T extends Record<string, string>>({ object, filters, sort, o
       onChange={value => {
         setViewId(value);
         const view = views.data?.find(item => item.id === value);
-        if (view) onApply(Object.fromEntries(view.filters.map(filter => [filter.field, String(filter.value ?? '')])) as Partial<T>, view.sort);
+        if (view) onApply(Object.fromEntries(view.filters.map(filter => [filter.field, String(filter.value ?? '')])) as Partial<T>, view.sort, view.columns ?? []);
       }} />
     <TextInput label="View name" isLabelHidden placeholder="Name this view" width={160} value={name} onChange={setName} />
     <Button size="sm" label="Save view" isDisabled={!name.trim()} isLoading={action.busy} onClick={() => void action.run(async () => {
       const saved = await api<SavedView>('/platform/views', 'POST', {
-        object, name: name.trim(), sort, columns: [],
+        object, name: name.trim(), sort, columns: columns ?? [],
         filters: Object.entries(filters).filter(([, value]) => value).map(([field, value]) => ({ field, operator: 'eq', value })),
       });
       setName(''); setViewId(saved.id); views.refresh();
@@ -60,6 +64,66 @@ function SavedViews<T extends Record<string, string>>({ object, filters, sort, o
     {viewId ? <Button size="sm" variant="ghost" label="Delete view" onClick={() => void action.run(async () => { await api(`/platform/views/${viewId}`, 'DELETE'); setViewId(null); views.refresh(); })} /> : null}
     {action.error ? <Text type="supporting" color="secondary">{action.error}</Text> : null}
   </>;
+}
+
+/** Optional contact columns in their default order. Selection and the contact name are always shown. */
+const contactColumns: { key: string; label: string }[] = [
+  { key: 'company', label: 'Company' }, { key: 'owner', label: 'Owner' }, { key: 'stage', label: 'Lifecycle stage' },
+  { key: 'points', label: 'Score' }, { key: 'tags', label: 'Tags' }, { key: 'activity', label: 'Last activity' },
+  { key: 'deals', label: 'Open deals' }, { key: 'consent', label: 'Consent' }, { key: 'created', label: 'Created' },
+];
+const defaultContactColumns = contactColumns.map(column => column.key);
+const columnStoreKey = 'ovelio.crm.contacts.columns';
+
+/** Keeps known keys in the given order; an empty or unknown list falls back to the default columns. */
+export function normaliseColumns(keys: unknown, known = defaultContactColumns) {
+  const list = Array.isArray(keys) ? keys.filter((key): key is string => typeof key === 'string' && known.includes(key)) : [];
+  return list.length ? [...new Set(list)] : known;
+}
+
+function readStoredColumns() {
+  try { return normaliseColumns(JSON.parse(window.localStorage.getItem(columnStoreKey) ?? 'null')); } catch { return defaultContactColumns; }
+}
+
+/** Show, hide and reorder list columns. The order is the order of the visible list; hidden columns follow. */
+function ColumnChooser({ value, onChange, onClose }: { value: string[]; onChange: (columns: string[]) => void; onClose: () => void }) {
+  const ordered = [...value, ...defaultContactColumns.filter(key => !value.includes(key))];
+  const label = (key: string) => contactColumns.find(column => column.key === key)?.label ?? key;
+  const move = (key: string, delta: number) => {
+    const index = value.indexOf(key);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= value.length) return;
+    const next = [...value];
+    [next[index], next[target]] = [next[target], next[index]];
+    onChange(next);
+  };
+  return <Modal title="Choose columns" onClose={onClose}>
+    <Text color="secondary">Contact name is always shown. Save a view to share this layout with the team.</Text>
+    <ul className="ov-crm-columns" aria-label="Columns">
+      {ordered.map(key => {
+        const shown = value.includes(key);
+        const index = value.indexOf(key);
+        return <li key={key}>
+          <CheckboxInput label={label(key)} value={shown} isDisabled={shown && value.length === 1}
+            onChange={checked => onChange(checked ? [...value, key] : value.filter(item => item !== key))} />
+          <span className="ov-actions">
+            <IconButton size="sm" variant="ghost" label={`Move ${label(key)} left`} icon={<ArrowUp size={14} />} isDisabled={!shown || index === 0} onClick={() => move(key, -1)} />
+            <IconButton size="sm" variant="ghost" label={`Move ${label(key)} right`} icon={<ArrowDown size={14} />} isDisabled={!shown || index === value.length - 1} onClick={() => move(key, 1)} />
+          </span>
+        </li>;
+      })}
+    </ul>
+    <FormActions>
+      <Button variant="ghost" label="Reset to default" onClick={() => onChange(defaultContactColumns)} />
+      <Button variant="primary" label="Done" onClick={onClose} />
+    </FormActions>
+  </Modal>;
+}
+
+/** Fixed columns (selection, name) first, then the chosen columns in the chosen order. */
+function orderColumns<C extends { key: string }>(chosen: string[], all: C[]) {
+  const fixed = all.filter(column => column.key === 'select' || column.key === 'name');
+  return [...fixed, ...chosen.map(key => all.find(column => column.key === key)).filter((column): column is C => Boolean(column))];
 }
 
 type DuplicateGroup = { key: string; reason: string; contacts: CrmContact[] };
@@ -106,13 +170,22 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
   const stages = useResource<Stage[]>('/stages');
   const tags = useResource<Tag[]>('/tags');
   const action = useAction();
+  const toast = useToast();
   const [filters, setFilters] = useState<ContactFilters>(noContactFilters);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<{ field: string; direction: 'asc' | 'desc' }>({ field: 'createdAt', direction: 'desc' });
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number[]>([]);
-  const [modal, setModal] = useState<'create' | 'import' | 'duplicates' | null>(initialCreate ? 'create' : null);
+  const [modal, setModal] = useState<'create' | 'import' | 'duplicates' | 'columns' | null>(initialCreate ? 'create' : null);
   const [bulkTag, setBulkTag] = useState('');
+  const [columns, setColumnsState] = useState<string[]>(defaultContactColumns);
+  const [loadedColumns, setLoadedColumns] = useState(false);
+  if (!loadedColumns && typeof window !== 'undefined') { setLoadedColumns(true); setColumnsState(readStoredColumns()); }
+  const setColumns = (next: string[]) => {
+    const value = normaliseColumns(next);
+    setColumnsState(value);
+    try { window.localStorage.setItem(columnStoreKey, JSON.stringify(value)); } catch { /* per-browser convenience only */ }
+  };
   const params = new URLSearchParams({ page: String(page), limit: '25', sort: sort.field, dir: sort.direction });
   for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
   const contacts = useResource<CrmContactPage>(`/crm/contacts?${params}`);
@@ -151,7 +224,8 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
     <Panel>
       <Toolbar label="Search and views"
         end={<>
-          <SavedViews object="contacts" filters={filters} sort={sort} onApply={(next, nextSort) => { setFilters({ ...noContactFilters, ...next }); setSearch(next.q ?? ''); if (nextSort) setSort(nextSort); setPage(1); }} />
+          <SavedViews object="contacts" filters={filters} sort={sort} columns={columns} onApply={(next, nextSort, nextColumns) => { setFilters({ ...noContactFilters, ...next }); setSearch(next.q ?? ''); if (nextSort) setSort(nextSort); if (nextColumns.length) setColumns(nextColumns); setPage(1); }} />
+          <Button size="sm" label="Columns" icon={<Columns3 size={15} />} onClick={() => setModal('columns')} />
           <Selector label="Sort" isLabelHidden width={190} value={`${sort.field}:${sort.direction}`} onChange={value => {
             const [field, direction] = (value ?? 'createdAt:desc').split(':');
             setSort({ field, direction: direction === 'asc' ? 'asc' : 'desc' }); setPage(1);
@@ -190,14 +264,19 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
         <TextInput label="Tag" isLabelHidden placeholder="Tag" width={130} value={bulkTag} onChange={setBulkTag} />
         <Button size="sm" label="Add tag" isDisabled={!bulkTag.trim()} onClick={() => bulk(() => api('/contacts/bulk', 'POST', { ids: selected, action: 'add_tag', tag: bulkTag.trim() }), 'Tag added.')} />
         <Button size="sm" variant="ghost" label="Remove tag" isDisabled={!bulkTag.trim()} onClick={() => bulk(() => api('/contacts/bulk', 'POST', { ids: selected, action: 'remove_tag', tag: bulkTag.trim() }), 'Tag removed.')} />
+        {user.role !== 'analyst' ? <Button size="sm" label="Add to leads" onClick={() => void action.run(async () => {
+          const result = await api<{ added: number; skipped: number }>('/crm/leads', 'POST', { contactIds: selected });
+          setSelected([]); contacts.refresh();
+          toast({ type: 'info', body: `${result.added ? `Added ${result.added} to leads.` : 'No new leads added.'}${result.skipped ? ` ${result.skipped} already ${result.skipped === 1 ? 'was a lead' : 'were leads'} or could not be found.` : ''}` });
+        })} /> : null}
         <Button size="sm" variant="ghost" label="Clear selection" onClick={() => setSelected([])} />
       </div> : null}
       {contacts.data?.note ? <Banner status="info" title={contacts.data.note} /> : null}
       {!contacts.data ? <AsyncState loading={contacts.loading} error={contacts.error} retry={contacts.refresh} /> : <>
-        <DataTable label="Contacts" minWidth={1080}>
+        <DataTable label="Contacts" minWidth={Math.max(560, 260 + columns.length * 100)}>
           <Table data={items} idKey="id" hasHover
             emptyState={<Empty title={active.length ? 'No contacts match these filters' : 'No contacts yet'} description={active.length ? undefined : 'Add a contact or import a CSV.'} />}
-            columns={[
+            columns={orderColumns(columns, [
               { key: 'select', width: pixel(44), header: <CheckboxInput label="Select all contacts on this page" isLabelHidden size="sm"
                 value={allSelected ? true : selected.length ? 'indeterminate' : false} onChange={checked => setSelected(checked ? pageIds : [])} />,
                 renderCell: (contact: CrmContact) => <CheckboxInput label={`Select ${contact.name}`} isLabelHidden size="sm" value={selected.includes(contact.id)}
@@ -221,12 +300,13 @@ export function CrmContactsList({ initialCreate = false }: { initialCreate?: boo
                 <Text type="supporting" color="secondary">{contact.openDeals} deal{contact.openDeals === 1 ? '' : 's'}</Text></span> : '—' },
               { key: 'consent', header: 'Consent', renderCell: (contact: CrmContact) => <StatusBadge label={consentTone[contact.consent]?.[0] ?? contact.consent} tone={consentTone[contact.consent]?.[1] ?? 'neutral'} /> },
               { key: 'created', header: 'Created', renderCell: (contact: CrmContact) => shortDate(contact.createdAt) },
-            ]} />
+            ])} />
         </DataTable>
         <Pager page={contacts.data.page} limit={contacts.data.limit} total={contacts.data.total} onPage={next => { setPage(next); setSelected([]); }} />
       </>}
     </Panel>
     {modal === 'create' ? <ContactForm onClose={() => { setModal(null); if (initialCreate) router.replace('/crm'); }} onDone={contact => router.push(`/crm/contacts/${contact.id}`)} /> : null}
+    {modal === 'columns' ? <ColumnChooser value={columns} onChange={setColumns} onClose={() => setModal(null)} /> : null}
     {modal === 'duplicates' ? <DuplicatesDrawer onClose={() => setModal(null)} onMerged={contacts.refresh} /> : null}
     {modal === 'import' ? <ImportForm onClose={() => { setModal(null); contacts.refresh(); }} onImported={contacts.refresh} /> : null}
   </div>;

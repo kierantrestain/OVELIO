@@ -22,8 +22,12 @@ export type PageTemplateSummary = {
   palette: string[];
   hasForm: boolean;
   /** Factory templates name the industry they were generated for. */
-  industry?: TemplateIndustry;
+  industry?: TemplateIndustry | string;
   source?: 'curated' | 'factory';
+  /** OVELIO 3.0 catalogue metadata (workstream E): use case, layout family and search tags. */
+  useCase?: string;
+  layout?: string;
+  tags?: string[];
 };
 
 export const templateIndustries = ['SaaS', 'Agency', 'E-commerce', 'Events', 'Professional services'] as const;
@@ -80,7 +84,11 @@ export type PageSettings = {
   utmDefaults: Utm;
   abEnabled: boolean;
   controlWeight: number;
+  /** 'standard' records first-party page views; 'none' records only form submissions (O3D). */
+  tracking: PageTracking;
 };
+
+export type PageTracking = 'standard' | 'none';
 
 export type LandingPageDetail = LandingPageSummary & PageSettings & {
   variants: PageVariant[];
@@ -105,7 +113,14 @@ export type PageDesign = {
 
 export type DesignVersion = { version: number; label: string; createdAt: string; createdBy: string | null };
 
-export type SavedSection = { id: string; name: string; html: string; css: string; updatedAt: string };
+export type SavedSection = { id: string; name: string; html: string; css: string; updatedAt: string; category?: string };
+
+/** O3D pre-publish report. `fail` blocks publishing on the server; `warn` is advice. */
+export type PublishCheck = { id: string; group: 'Address' | 'Domain' | 'Search & social' | 'Tracking' | 'Content' | 'Links' | 'Accessibility' | 'Forms'; status: 'pass' | 'warn' | 'fail'; label: string; message?: string };
+export type PublishCheckResult = { ready: boolean; checks: PublishCheck[]; url: string; liveUrl: string | null };
+
+/** Page list status as the list shows it: a published page whose design moved on has unpublished changes. */
+export type PageDisplayStatus = 'draft' | 'published' | 'changes' | 'archived';
 
 export type FieldType = 'text' | 'email' | 'phone' | 'number' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'checkboxes' | 'date' | 'url' | 'hidden';
 

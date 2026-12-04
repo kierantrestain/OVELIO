@@ -2,7 +2,7 @@
 
 // Drawers and dialogs of the page builder: publish and page settings (SEO, address, tracking, A/B test),
 // version history, and the shared media library picker.
-import { ExternalLink, ImageUp } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleX, ExternalLink, ImageUp, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -15,7 +15,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { MediaItem } from '@/contracts';
-import type { DesignVersion, LandingPageDetail, PageDesign, PagePublication, SiteDomain } from '@/contracts/sites';
+import type { DesignVersion, LandingPageDetail, PageDesign, PagePublication, PageTracking, PublishCheck, PublishCheckResult, SiteDomain } from '@/contracts/sites';
 import { api, date, message, request, upload } from '../client';
 import { ConfirmDialog, Empty, Modal, SlideDrawer, StatusBadge } from '../ui';
 import { absoluteUrl, pageStatusTone } from './shared';
@@ -118,12 +118,13 @@ export function VersionsDrawer({ pageId, query, onClose, onRestored, beforeSave 
   </SlideDrawer>;
 }
 
-type Draft = Pick<LandingPageDetail, 'name' | 'slug' | 'domainId' | 'seoTitle' | 'seoDescription' | 'ogImageUrl' | 'canonicalUrl' | 'faviconUrl' | 'noindex' | 'abEnabled' | 'controlWeight'> & { utmSource: string; utmMedium: string; utmCampaign: string };
+type Draft = Pick<LandingPageDetail, 'name' | 'slug' | 'domainId' | 'seoTitle' | 'seoDescription' | 'ogImageUrl' | 'canonicalUrl' | 'faviconUrl' | 'noindex' | 'abEnabled' | 'controlWeight'> & { utmSource: string; utmMedium: string; utmCampaign: string; tracking: PageTracking };
 
 const toDraft = (page: LandingPageDetail): Draft => ({
   name: page.name, slug: page.slug, domainId: page.domainId, seoTitle: page.seoTitle, seoDescription: page.seoDescription, ogImageUrl: page.ogImageUrl,
   canonicalUrl: page.canonicalUrl, faviconUrl: page.faviconUrl, noindex: page.noindex, abEnabled: page.abEnabled, controlWeight: page.controlWeight,
   utmSource: page.utmDefaults.source ?? '', utmMedium: page.utmDefaults.medium ?? '', utmCampaign: page.utmDefaults.campaign ?? '',
+  tracking: page.tracking ?? 'standard',
 });
 
 export function PublishDrawer({ page, onClose, onChange, beforePublish }: {
@@ -132,7 +133,21 @@ export function PublishDrawer({ page, onClose, onChange, beforePublish }: {
   const [draft, setDraft] = useState<Draft>(() => toDraft(page));
   const [domains, setDomains] = useState<SiteDomain[]>([]);
   const [state, setState] = useState<{ busy?: string; error?: string; notice?: string }>({});
+  const [report, setReport] = useState<PublishCheckResult>();
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState<string>();
   useEffect(() => { api<{ items: SiteDomain[] }>('/sites/domains').then(result => setDomains(result.items), () => setDomains([])); }, []);
+  /** Saves the open design first, so the checks run on exactly what would be published. */
+  const runChecks = useCallback((save: boolean) => (save ? beforePublish() : Promise.resolve(true))
+    .then(() => {
+      setChecking(true);
+      setCheckError(undefined);
+      return api<PublishCheckResult>(`/sites/pages/${page.id}/checks`);
+    })
+    .then(setReport, cause => setCheckError(message(cause)))
+    .finally(() => setChecking(false)), [beforePublish, page.id]);
+  useEffect(() => { void runChecks(true); }, [runChecks, page.updatedAt, page.seoTitle, page.slug, page.domainId, page.noindex, page.ogImageUrl, page.tracking]);
+  const failing = report?.checks.filter(check => check.status === 'fail').length ?? 0;
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft(current => ({ ...current, [key]: value }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(toDraft(page));
 
@@ -140,7 +155,7 @@ export function PublishDrawer({ page, onClose, onChange, beforePublish }: {
     const next = await api<LandingPageDetail>(`/sites/pages/${page.id}`, 'PATCH', {
       name: draft.name, slug: draft.slug, domainId: draft.domainId, seoTitle: draft.seoTitle, seoDescription: draft.seoDescription,
       ogImageUrl: draft.ogImageUrl.trim(), canonicalUrl: draft.canonicalUrl.trim(), faviconUrl: draft.faviconUrl.trim(), noindex: draft.noindex,
-      abEnabled: draft.abEnabled, controlWeight: draft.controlWeight,
+      abEnabled: draft.abEnabled, controlWeight: draft.controlWeight, tracking: draft.tracking,
       utmDefaults: Object.fromEntries(Object.entries({ source: draft.utmSource, medium: draft.utmMedium, campaign: draft.utmCampaign }).filter(([, value]) => value.trim()).map(([key, value]) => [key, value.trim()])),
     });
     onChange(next);
@@ -172,19 +187,25 @@ export function PublishDrawer({ page, onClose, onChange, beforePublish }: {
         {state.error ? <Banner status="error" title={state.error} /> : null}
         {state.notice ? <Banner status="success" title={state.notice} /> : null}
         <div className="ov-actions">
-          <Button variant="primary" label={page.status === 'published' ? 'Publish changes' : 'Publish now'} isLoading={state.busy === 'publish'} onClick={() => void run('publish', async () => {
-            if (dirty) await saveSettings();
-            if (!await beforePublish()) throw new Error('Save the page before publishing: the latest changes could not be saved.');
-            const next = await api<LandingPageDetail>(`/sites/pages/${page.id}/publish`, 'POST', {});
-            onChange(next);
-            return `Published. Live at ${absoluteUrl(next.url)}`;
-          })} />
+          <Button variant="primary" label={page.status === 'published' ? 'Publish changes' : 'Publish now'} isLoading={state.busy === 'publish'}
+            isDisabled={!report || checking || failing > 0}
+            tooltip={!report || checking ? 'Running the pre-publish checks…' : failing ? `Fix ${failing} blocking check${failing === 1 ? '' : 's'} below first.` : undefined}
+            onClick={() => void run('publish', async () => {
+              if (dirty) await saveSettings();
+              if (!await beforePublish()) throw new Error('Save the page before publishing: the latest changes could not be saved.');
+              const next = await api<LandingPageDetail>(`/sites/pages/${page.id}/publish`, 'POST', {});
+              onChange(next);
+              return `Published. Live at ${absoluteUrl(next.url)}`;
+            })} />
           {page.status === 'published' ? <Button variant="ghost" label="Unpublish" isLoading={state.busy === 'unpublish'} onClick={() => void run('unpublish', async () => {
             onChange(await api<LandingPageDetail>(`/sites/pages/${page.id}/unpublish`, 'POST', {}));
             return 'Unpublished. Visitors now see “page not found”.';
           })} /> : null}
         </div>
+        {report && failing ? <Text type="supporting" color="secondary">Publishing is unavailable until the {failing} blocking check{failing === 1 ? ' is' : 's are'} fixed. The server runs the same checks.</Text> : null}
       </section>
+
+      <PublishChecklist report={report} busy={checking} error={checkError} onRerun={() => void runChecks(true)} />
 
       <section className="ov-stack-sm">
         <Text weight="bold">Address</Text>
@@ -218,7 +239,8 @@ export function PublishDrawer({ page, onClose, onChange, beforePublish }: {
 
       <section className="ov-stack-sm">
         <Text weight="bold">Tracking</Text>
-        <Text type="supporting" color="secondary">Used for visits that arrive without utm_ parameters, so they are still attributed to a campaign.</Text>
+        <Switch label="Record page visits" description="First-party page views, sources and conversion rate, without third-party cookies. Form submissions are always saved." value={draft.tracking === 'standard'} onChange={value => set('tracking', value ? 'standard' : 'none')} />
+        <Text type="supporting" color="secondary">Default campaign source for visits that arrive without utm_ parameters, so they are still attributed to a campaign.</Text>
         <div className="ov-form-grid--three ov-form-grid">
           <TextInput label="Source" value={draft.utmSource} onChange={value => set('utmSource', value)} isOptional />
           <TextInput label="Medium" value={draft.utmMedium} onChange={value => set('utmMedium', value)} isOptional />
@@ -302,5 +324,40 @@ function PublishHistory({ page, onChange }: { page: LandingPageDetail; onChange:
           setBusy(false);
         }
       }} /> : null}
+  </section>;
+}
+
+const checkIcon = { pass: CircleCheck, warn: CircleAlert, fail: CircleX } as const;
+const checkWord = { pass: 'Passed', warn: 'Advice', fail: 'Blocks publishing' } as const;
+
+/** The pre-publish report, grouped, with failures first. The server enforces the same `fail` checks on publish. */
+export function PublishChecklist({ report, busy, error, onRerun }: { report?: PublishCheckResult; busy: boolean; error?: string; onRerun: () => void }) {
+  const order = { fail: 0, warn: 1, pass: 2 } as const;
+  const groups = new Map<string, PublishCheck[]>();
+  for (const check of [...(report?.checks ?? [])].sort((a, b) => order[a.status] - order[b.status])) {
+    groups.set(check.group, [...(groups.get(check.group) ?? []), check]);
+  }
+  const count = (status: PublishCheck['status']) => report?.checks.filter(check => check.status === status).length ?? 0;
+  return <section className="ov-stack-sm" aria-labelledby="ov-sites-checks-title">
+    <div className="ov-actions ov-actions--between">
+      <Text weight="bold" id="ov-sites-checks-title">Pre-publish checks</Text>
+      <Button size="sm" variant="ghost" label="Run checks again" icon={<RefreshCw size={14} />} isLoading={busy} onClick={onRerun} />
+    </div>
+    {error ? <Banner status="error" title="The checks could not run" description={error} endContent={<Button size="sm" label="Retry" onClick={onRerun} />} /> : null}
+    {!report ? (busy ? <div className="ov-actions"><Spinner size="sm" /><Text color="secondary">Checking the page…</Text></div> : null) : <>
+      <Text type="supporting" color="secondary" role="status">{count('fail') ? `${count('fail')} blocking` : 'Nothing blocking'} · {count('warn')} advice · {count('pass')} passed</Text>
+      {[...groups.entries()].map(([group, checks]) => <div key={group} className="ov-sites-checks">
+        <Text type="supporting" weight="semibold" color="secondary">{group}</Text>
+        <ul>
+          {checks.map(check => {
+            const Icon = checkIcon[check.status];
+            return <li key={check.id} data-status={check.status}>
+              <Icon size={16} aria-label={checkWord[check.status]} />
+              <span><strong>{check.label}</strong>{check.message ? <span>{check.message}</span> : null}</span>
+            </li>;
+          })}
+        </ul>
+      </div>)}
+    </>}
   </section>;
 }

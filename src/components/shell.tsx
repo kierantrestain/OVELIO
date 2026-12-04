@@ -3,7 +3,7 @@
 import { LogOut, Moon, Plus, Search, Sun } from 'lucide-react';
 import NextLink from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { BreadcrumbItem, Breadcrumbs } from '@astryxdesign/core/Breadcrumbs';
@@ -19,7 +19,9 @@ import type { SearchableItem, SearchSource } from '@astryxdesign/core/Typeahead/
 import type { CompanySettings, User } from '@/contracts';
 import type { SearchResult } from '@/contracts/platform';
 import { api, request, useAction } from './client';
-import { allowed, createActions, locate, workspaces } from './nav';
+import { allowed, createActions, entryHref, locate, workspaces } from './nav';
+import type { NavLeaf, Workspace } from './nav';
+import { SetupLink, ShortcutsDialog, Subnav, useShortcuts } from './shell-extras';
 import { useColorMode } from './providers';
 import { Empty, Feedback, Panel } from './ui';
 import { AccountMenu, EnvironmentBadge, NotificationBell, StarToggle, useWorkspace, WorkspaceProvider } from './workspace';
@@ -46,7 +48,8 @@ export function Brand() {
 type CommandMeta = { href: string; group: string; subtitle?: string; aliases: string[] };
 type CommandEntry = SearchableItem<CommandMeta>;
 
-const defaultAccent = '#2457d6';
+// 2.0 and 3.0 default accents: a company still on a default keeps the theme's accent (and its dark-mode variant).
+const defaultAccents = new Set(['#2457d6', '#275ff0', '#1f5c4a']);
 
 const kindLabel: Record<SearchResult['kind'], string> = {
   contact: 'Contact', company: 'Company', deal: 'Deal', task: 'Task', campaign: 'Campaign', email: 'Email',
@@ -134,12 +137,13 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
   const { mode, toggle } = useColorMode();
   const logout = useAction();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const { workspace: current, leaf, isDetail } = locate(pathname);
   // A sub-page other than the workspace's own landing page (whose href equals the workspace href).
   const onLeaf = Boolean(leaf && leaf.href !== current?.href);
   const { source, lookup } = useCommandSource(user);
   const normalizedAccent = (workspace.accent ?? '').trim().toLowerCase();
-  const accent = /^#[0-9a-f]{6}$/.test(normalizedAccent) && normalizedAccent !== defaultAccent
+  const accent = /^#[0-9a-f]{6}$/.test(normalizedAccent) && !defaultAccents.has(normalizedAccent)
     ? {
         '--ov-chart': normalizedAccent,
         '--color-accent': normalizedAccent,
@@ -148,23 +152,30 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
       } as CSSProperties
     : undefined;
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setPaletteOpen(open => !open);
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useShortcuts({ onPalette: () => setPaletteOpen(open => !open), onHelp: () => setShortcutsOpen(true), navigate: href => router.push(href) });
 
   const visible = workspaces.filter(space => allowed(user.role, space.role));
   const creatable = createActions.filter(action => allowed(user.role, action.role));
+  const leavesOf = (space: Workspace) => space.items.filter(item => allowed(user.role, item.role ?? space.role));
+  const isActiveLeaf = (item: NavLeaf) => leaf?.href === item.href;
+
+  /** A workspace's primary pages, plus the page the user is on when it is not one of them. */
+  const navItems = (space: Workspace) => {
+    const leaves = leavesOf(space);
+    return leaves.filter(item => item.primary || isActiveLeaf(item));
+  };
+  // CRM, Marketing and Sites & Forms list their primary pages under a heading; the rest are one entry each. Pages
+  // not pinned here are one click away in the workspace's sub-navigation.
+  const grouped = visible.filter(space => space.id === 'crm' || space.id === 'marketing' || space.id === 'sites');
+  const single = visible.filter(space => !grouped.includes(space));
 
   const sideNav = <SideNav
-    topContent={workspace.name !== 'OVELIO' ? <Text type="supporting" color="secondary">{workspace.name}</Text> : undefined}
-    footer={<div className="ov-stack-sm">
+    footer={<div className="ov-stack-sm ov-sidenav-footer">
+      {user.role === 'admin' ? <SetupLink /> : null}
+      <div className="ov-sidenav-workspace">
+        <span className="ov-sidenav-avatar" aria-hidden="true">{(workspace.name || 'O').slice(0, 1).toUpperCase()}</span>
+        <span><Text weight="semibold">{workspace.name || 'Workspace'}</Text><Text type="supporting" color="secondary">{devPreview ? 'Developer preview' : user.role[0].toUpperCase() + user.role.slice(1)}</Text></span>
+      </div>
       <SideNavItem label="Sign out" icon={LogOut} isDisabled={logout.busy} onClick={() => void logout.run(async () => {
         const result = await request<{ ok: boolean; logoutUrl?: string }>('/api/auth/logout', { method: 'POST' });
         if (result?.logoutUrl) {
@@ -176,24 +187,25 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
       })} />
       <Feedback error={logout.error} />
     </div>}>
-    <SideNavSection title="Workspaces" isHeaderHidden>
-      {visible.map(space => {
-        const active = current?.id === space.id;
-        const leaves = space.items.filter(item => allowed(user.role, item.role ?? space.role));
-        if (!active || !leaves.length) {
-          return <SideNavItem key={space.id} label={space.label} href={space.href} icon={space.icon} isSelected={active} />;
-        }
-        return <SideNavItem key={space.id} label={space.label} href={space.href} icon={space.icon} collapsible={{ isCollapsed: false }}>
-          {leaves.map(item => <SideNavItem key={item.href} label={item.label} href={item.href} isSelected={leaf?.href === item.href} />)}
-        </SideNavItem>;
+    {single.filter(space => space.id === 'home').map(space => <SideNavSection key={space.id} title={space.label} isHeaderHidden>
+      <SideNavItem label="My work" href="/my-work" icon={space.icon} isSelected={current?.id === 'home'} />
+    </SideNavSection>)}
+    {grouped.map(space => <SideNavSection key={space.id} title={space.label}>
+      {navItems(space).map(item => <SideNavItem key={item.href} label={item.label} href={item.href} icon={item.icon} isSelected={isActiveLeaf(item)} />)}
+    </SideNavSection>)}
+    <SideNavSection title="Workspace" isHeaderHidden>
+      {single.filter(space => space.id !== 'home').map(space => {
+        const items = navItems(space);
+        const target = items.length === 1 ? items[0].href : entryHref(space, user.role);
+        return <SideNavItem key={space.id} label={space.label} href={target} icon={space.icon} isSelected={current?.id === space.id} />;
       })}
     </SideNavSection>
   </SideNav>;
 
   const topNav = <TopNav label="Workspace"
-    heading={<NextLink href="/overview" aria-label="OVELIO overview" className="ov-brand-link"><Brand /></NextLink>}
+    heading={<NextLink href="/my-work" aria-label="OVELIO home" className="ov-brand-link"><Brand /></NextLink>}
     startContent={<Breadcrumbs label="Location">
-      <BreadcrumbItem href="/overview">{workspace.name || 'Workspace'}</BreadcrumbItem>
+      <BreadcrumbItem href="/my-work">{workspace.name || 'Workspace'}</BreadcrumbItem>
       {current ? <BreadcrumbItem href={(onLeaf || isDetail) && allowed(user.role, current.role) ? current.href : undefined} isCurrent={!onLeaf && !isDetail}>{current.label}</BreadcrumbItem> : null}
       {onLeaf && leaf ? <BreadcrumbItem href={isDetail ? leaf.href : undefined} isCurrent={!isDetail}>{leaf.label}</BreadcrumbItem> : null}
       {isDetail ? <BreadcrumbItem isCurrent>Details</BreadcrumbItem> : null}
@@ -201,10 +213,10 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
     endContent={<div className="ov-actions ov-topbar-actions">
       <StarToggle />
       <EnvironmentBadge preview={devPreview} />
-      <button type="button" className="ov-cmd-trigger" onClick={() => setPaletteOpen(true)} aria-label="Search records and pages">
+      <button type="button" className="ov-cmd-trigger" onClick={() => setPaletteOpen(true)}>
         <Search size={14} aria-hidden="true" />
-        <span>Search…</span>
-        <Kbd keys="mod+k" />
+        <span className="ov-cmd-trigger-text" aria-hidden="true">Search…</span><span className="ov-visually-hidden">Search records and pages</span>
+        <span className="ov-cmd-trigger-kbd" aria-hidden="true"><Kbd keys="mod+k" /></span>
       </button>
       {creatable.length ? <DropdownMenu
         button={{ label: 'Create', variant: 'primary', size: 'sm', icon: <Plus size={16} aria-hidden="true" /> }}
@@ -216,19 +228,21 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
       /> : null}
       <IconButton variant="ghost" label={mode === 'light' ? 'Use dark theme' : 'Use light theme'} icon={mode === 'light' ? <Moon size={18} /> : <Sun size={18} />} onClick={toggle} />
       <NotificationBell />
-      <AccountMenu user={user} />
+      <AccountMenu user={user} onShortcuts={() => setShortcutsOpen(true)} />
     </div>} />;
 
   return <UserContext.Provider value={user}>
     <PreviewContext.Provider value={devPreview}>
       <div style={accent}>
         <AppShell sideNav={sideNav} topNav={topNav} variant="elevated">
+          {current ? <Subnav workspace={current} leaves={leavesOf(current)} activeHref={leaf?.href} /> : null}
           <div className="ov-page">
             {current && !allowed(user.role, leaf?.role ?? current.role)
-              ? <Panel><Empty title="Your role cannot access this workspace" action={<Link href="/overview">Return to Overview</Link>} /></Panel>
+              ? <Panel><Empty title="Your role cannot access this page" description="Ask an administrator if you need it." action={<Link href="/my-work">Return to My work</Link>} /></Panel>
               : children}
           </div>
         </AppShell>
+        <ShortcutsDialog isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
         <CommandPalette
           isOpen={paletteOpen}
           onOpenChange={setPaletteOpen}
