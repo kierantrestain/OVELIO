@@ -74,7 +74,7 @@ export function EnvironmentBadge({ preview }: { preview: boolean }) {
     <Text type="supporting">Email delivery, the audience engine and website tracking are simulated: nothing reaches a real inbox or site.</Text>
     <Text type="supporting" color="secondary">Run OVELIO with Docker Compose for live engines and persistent data.</Text>
   </div>}>
-    {trigger => <button type="button" {...trigger} className="ov-env" aria-label="Preview environment with sample data. About this environment">
+    {trigger => <button type="button" {...trigger} className="ov-env" aria-label="Preview · sample data: about this environment">
       <Database size={13} aria-hidden="true" /><span className="ov-env-full">Preview · sample data</span><span className="ov-env-short">Preview</span>
     </button>}
   </Popover>;

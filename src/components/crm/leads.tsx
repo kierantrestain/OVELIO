@@ -166,12 +166,12 @@ export function CrmLeads() {
                 { key: 'score', header: 'Score', renderCell: (lead: Lead) => <span className="ov-cell"><span>{lead.score}</span>
                   {lead.scoreFactors.length ? <span className="ov-crm-factors" title="Recorded in the last 30 days">{lead.scoreFactors.slice(0, 3).map(factor => <span key={factor.label} className="ov-crm-factor">{factor.label}</span>)}</span>
                     : <Text type="supporting" color="secondary">No recent engagement</Text>}</span> },
-                { key: 'next', header: 'Next action', renderCell: (lead: Lead) => <button type="button" className="ov-crm-linkish" onClick={() => setEditing(lead)} aria-label={`Edit next action for ${lead.name}`}>
+                { key: 'next', header: 'Next action', renderCell: (lead: Lead) => <button type="button" className="ov-crm-linkish" onClick={() => setEditing(lead)}>
                   {lead.status === 'disqualified' ? <Text type="supporting" color="secondary">{lead.disqualifyReason}</Text>
                     : lead.nextAction || lead.nextActionAt ? <span className="ov-cell"><span className={lead.nextActionOverdue ? 'ov-crm-overdue' : undefined}>{lead.nextAction || 'Follow up'}</span>
                       <Text type="supporting" color="secondary">{lead.nextActionOverdue ? 'Overdue · ' : ''}{lead.nextActionAt ? dateTime(lead.nextActionAt) : 'No date'}</Text></span>
                       : <Text type="supporting" color="secondary">Set next action</Text>}
-                </button> },
+                <span className="ov-visually-hidden">, edit next action for {lead.name}</span></button> },
                 { key: 'activity', header: 'Last activity', renderCell: (lead: Lead) => lead.lastActivityAt ? relative(lead.lastActivityAt) : 'None logged' },
                 { key: 'deal', header: '', width: pixel(150), renderCell: (lead: Lead) => <span className="ov-crm-lead-actions">
                   {lead.dealId ? <Button size="sm" variant="ghost" label="Open deal" href={`/sales/deals/${lead.dealId}`} />

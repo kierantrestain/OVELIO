@@ -58,7 +58,7 @@ function DealCard({ deal, overlay, onClose, moveTargets = [], onMove }: {
   /** Open stages other than the card's own: the keyboard and touch alternative to dragging. */
   moveTargets?: MoveTarget[]; onMove?: (deal: Deal, stageId: string) => void;
 }) {
-  const sortable = useSortable({ id: deal.id, data: { stageId: deal.stageId } });
+  const sortable = useSortable({ id: deal.id, data: { stageId: deal.stageId }, attributes: { role: 'group' } }) // a group, not a button: the card holds a link and a menu;
   const style = overlay ? undefined : { transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition };
   const who = [deal.companyName, deal.contactName].filter(Boolean).join(' · ');
   return <div ref={overlay ? undefined : node => { sortable.setNodeRef(node); sortable.setActivatorNodeRef(node); }}

@@ -47,20 +47,32 @@ Shared files a workstream needs changed (nav entries, contracts used by another 
 
 | Slice | Status | Evidence |
 |---|---|---|
-| 0 Baseline, capture script, IA | in progress | §1 |
-| A Foundation | in progress | Green tokens, grouped side navigation, workspace sub-navigation, `?`/`/`/`g x` shortcuts, `/setup` with live status (O3A-01..04) |
-| B CRM | not started | |
-| C Newsletter | not started | |
-| D Landing pages | not started | |
-| E Templates & kits | not started | |
-| F Integration & release evidence | not started | |
+| 0 Baseline, capture script, IA | done | §1; [before/](../release/evidence/ovelio-3/before/) screenshots and controls.json; interaction inventory |
+| A Foundation | done | Green tokens, grouped side navigation, workspace sub-navigation, `?` `/` `g x` and Ctrl/Cmd+K shortcuts, `/setup` with live status and skip/confirm (migration 080), `/my-work` landing (O3A-01..04) |
+| B CRM | done, with gaps | `/my-work` (tasks, follow-ups, deals at risk), `/crm/leads` with qualify / disqualify / convert (migration 082, `lead.status_changed`, `lead.converted`), column chooser, Log call / meeting, deal Move-to-stage, add deal in a pipeline column, task reschedule and bulk reassign. Evidence [after/b](../release/evidence/ovelio-3/after/b/). Gaps: no XLSX import, no quick-add drawer, "Add to leads" from a message not browser-verified. |
+| C Newsletter | done, with gaps | Persistent newsletter drafts (migration 086) with Design → Audience → Review → Schedule, resume by id, review checks (placeholders, starter text, links, unsubscribe, address, audience, schedule), launch snapshot and idempotent retry; sender name and Reply-To; Email Studio Write tab (O3C-13). O3C-12 browser journey. Evidence [after/c](../release/evidence/ovelio-3/after/c/). Gaps: no list exclusions, recurring editions, A/B subject tests or public archive; live Listmonk/SMTP not exercised. |
+| D Landing pages | done, with gaps | Template gallery with filters, favourites, device preview and one-click use; Insert panel, section toolbar, saved sections (migration 090); server-side publish checks shared with the UI; safe delete. Evidence [after/d](../release/evidence/ovelio-3/after/d/). Gaps: no real DNS/HTTPS; section drag not browser-tested. |
+| E Templates & kits | done | 313 email templates (250 new), 252 landing pages (200 new), 152 page sections, 50 starter campaign kits (migration 094). Counts asserted in `test/unit/o3e-templates.test.ts` and `o3e-kits.test.ts`. Kits create drafts only, with rollback and idempotent retry. |
+| F Integration & release evidence | done, with blockers | Merged A–E; full verification; Compose upgrade/rollback; after capture, WCAG sweep, control exerciser, interaction inventory; [live-provider matrix](../release/evidence/ovelio-3/live-providers.md) (all live providers BLOCKED: no credentials). |
+
+### Template and kit counts (exact)
+
+| Kind | Target | Delivered | Notes |
+|---|---|---|---|
+| Email templates | 250 | **313** (33 hand-built, 30 factory, 250 catalogue) | 25 per industry × 10; all compile with MJML with zero errors; every marketing email has `{{unsubscribe_url}}` and the workspace address |
+| Landing pages | 200 | **252** (22 curated, 30 factory, 200 catalogue) | 20 per industry × 10; one `h1`, unique ids, forms with email and consent, no overflow at 390 px |
+| Page sections | 150 | **152** | 37 categories; pass the publishing sanitiser |
+| Campaign kits | 50 | **50** | 5 per industry; 8 kit types |
+
+Visual review of the generated catalogue was sampled (about 10 pages and 8 emails by eye); structural checks run on all.
 
 ## 5. Defect register
 
 | ID | Severity | Area | Defect | Status |
 |---|---|---|---|---|
 | DEF-01 | Medium | Shell | 2.0 handover: mobile layout reported as chosen on load. Not reproduced on Astryx 0.7.17: resizing 1440→390→1440 switches to and from the mobile navigation without reload (Playwright, [after/a/crm-after-live-resize-390.png](../release/evidence/ovelio-3/after/a/crm-after-live-resize-390.png)). | not reproduced |
-| DEF-02 | Low | Accessibility | 10 visible controls without an accessible name at baseline: `/sales/revenue` textarea, `/sales/tasks`, `/sales/proposals`, `/analytics/website` buttons at tablet/mobile. | open |
-| DEF-03 | High | Templates | Page templates present invented companies, statistics ("£1.2bn assets under advice"), named testimonials and client logos as page content. | open |
-| DEF-04 | Medium | Newsletter | Create-campaign flow is a modal: closing it loses every choice; no resumable draft; subject edits mutate the shared design. | open |
+| DEF-02 | Low | Accessibility | 10 visible controls without an accessible name at baseline: `/sales/revenue` textarea, `/sales/tasks`, `/sales/proposals`, `/analytics/website` buttons at tablet/mobile. | see §6 after-capture |
+| DEF-03 | High | Templates | Page templates present invented companies, statistics ("£1.2bn assets under advice"), named testimonials and client logos as page content. | fixed: invented content is now a required placeholder that publishing and sending refuse (O3-D5, O3E-03..09) |
+| DEF-04 | Medium | Newsletter | Create-campaign flow is a modal: closing it loses every choice; no resumable draft; subject edits mutate the shared design. | fixed: persistent drafts (O3C-01..08) |
 | DEF-05 | Medium | Navigation | Eight top-level workspaces with Sales separate from CRM; rare configuration mixed into daily navigation. | fixed in slice 0 (O3-D1) |
+| DEF-06 | Medium | Sites | 3.0 template preview framed an API URL that the console CSP (`frame-ancestors 'none'`) refuses, so it showed nothing. Found by IQ-19's console guard. | fixed in 72ceb03 (srcdoc preview) |
