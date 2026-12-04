@@ -8,6 +8,7 @@ import { listEvents } from '../events';
 import { json } from '../http';
 import { route } from '../routes/shared';
 import type { Entry } from '../routes/shared';
+import { applyStarterKit, kitPlan, listStarterKits } from '../templates/kits';
 import { addLedgerEntry, campaignCalendar, campaignLedger, createFromKit, deleteKit, deleteLedgerEntry, ledgerCsv, listKits, saveKit } from './campaign-ops';
 import {
   addTrackedLink, campaignPerformance, createCampaign, deleteCampaign, getCampaign, linkAsset, listCampaigns, scheduleAsset, transitionCampaign, unlinkAsset,
@@ -70,6 +71,19 @@ export const campaignEndpoints: Entry[] = [
     return campaignCalendar(from, to);
   }),
   route('GET', pattern('campaign-kits'), async () => ({ items: await listKits() })),
+  // O3E starter kits: the built-in catalogue, a kit's plan and creating its drafts (marketers and admins).
+  route('GET', pattern('campaign-kits/starter'), async () => ({ items: listStarterKits() })),
+  route('GET', pattern('campaign-kits/starter/([a-z0-9-]{1,80})'), async ({ params }) => kitPlan(params[0])),
+  route('POST', pattern('campaign-kits/starter/([a-z0-9-]{1,80})/apply'), async ({ request, params, user }) => {
+    const input = await parse(request, z.object({
+      campaignName: z.string().trim().min(1, 'Name the campaign.').max(120),
+      idempotencyKey: z.string().trim().min(8).max(100).regex(/^[A-Za-z0-9_-]+$/),
+      startsOn: isoDate,
+      names: z.record(z.string().regex(/^[a-z0-9-]{1,40}$/), z.string().trim().max(120)).optional(),
+      skip: z.array(z.string().regex(/^[a-z0-9-]{1,40}$/)).max(20).optional(),
+    }));
+    return json(await applyStarterKit(params[0], { ...input, startsOn: input.startsOn || null }, user), 201);
+  }, 'marketer'),
   route('DELETE', pattern('campaign-kits/:id'), async ({ params, user }) => {
     await deleteKit(params[0], user.id);
     return new Response(null, { status: 204 });
