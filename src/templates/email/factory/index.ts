@@ -39,7 +39,7 @@ function content(useCase: UseCase, industry: IndustryConfig): Content {
     };
     case 'promotion': return {
       subject: `20% off for {{contact.first_name | you}} this week`, preheader: 'Use code THANKYOU20 before Sunday.', kicker: 'This week only',
-      headline: `20% off at our ${i.offering}`, intro: `A thank-you for being part of our community, {{contact.first_name | friend}}. Here are a few favourites to start with.`,
+      headline: `A thank-you offer from our ${i.offering}`, intro: `A thank-you for being part of our community, {{contact.first_name | friend}}. Here are a few favourites to start with.`,
       cta: 'Claim the offer', section: 'offer+cards', note: 'Offer ends Sunday at midnight. One use per customer.',
     };
     case 'welcome': return {

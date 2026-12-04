@@ -102,7 +102,7 @@ export const lifecycleTemplates: EmailTemplate[] = [
       + [['1', 'Faster delivery', '<span data-ov-placeholder="required" data-ov-hint="A change you actually made" data-ov-sample="Next-day delivery is now free on orders over £50.">Next-day delivery is now free on orders over £50.</span>'], ['2', 'A refreshed range', '<span data-ov-placeholder="required" data-ov-hint="A change you actually made" data-ov-sample="New products, chosen with customer feedback.">New products, chosen with customer feedback.</span>'], ['3', 'Easier returns', '<span data-ov-placeholder="required" data-ov-hint="A change you actually made" data-ov-sample="Print-free returns at drop-off points near you.">Print-free returns at drop-off points near you.</span>']]
         .map(([n, title, body]) => section(column(image(badge(n), title, { width: 36, padding: '10px 0 0 32px', align: 'left' }), { width: '16%' })
           + column(text(`<strong>${title}</strong><br>${body}`, { size: 14, padding: '8px 32px 8px 4px' }), { width: '84%' }))).join('')
-      + section(column(button('Use my 20% off', '[[brand.website]]', { align: 'center', padding: '20px 32px 12px' })
+      + section(column(button('Use my offer', '[[brand.website]]', { align: 'center', padding: '20px 32px 12px' })
         + text('Not interested any more? You can unsubscribe below and we will not email you again.', { size: 12, align: 'center', color: '[[brand.muted]]', padding: '0 48px 20px' })))
       + footer()),
   },

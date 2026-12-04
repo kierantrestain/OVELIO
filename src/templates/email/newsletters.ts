@@ -49,7 +49,7 @@ export const newsletterTemplates: EmailTemplate[] = [
     mjml: email(section(column(spacer(20) + '[[brand.logo_block_center]]'
       + heading('The weekly roundup', 34, { align: 'center', color: '#ffffff', padding: '20px 32px 4px' })
       + text('Five things worth your time, picked for {{contact.first_name | you}}.', { align: 'center', color: '#e5e7eb', padding: '0 32px 28px' })), { background: '[[brand.text]]' })
-      + section(column(['A practical guide to cleaner contact data', 'Five subject lines that doubled our opens', 'What we learned from 1,000 onboarding calls', 'The quiet power of a plain-text email', 'Our favourite tools this week']
+      + section(column(['A practical guide to cleaner contact data', 'Five subject lines that doubled our opens', 'What we learned from our onboarding calls', 'The quiet power of a plain-text email', 'Our favourite tools this week']
         .map((item, i) => text(`<span style="display:inline-block;width:28px;color:[[brand.primary]];font-weight:700">${String(i + 1).padStart(2, '0')}</span><a href="[[brand.website]]" style="color:[[brand.text]];text-decoration:none;font-weight:600">${item}</a>`, { size: 16, padding: '10px 32px' })).join('')
         + divider('20px 32px 8px')), { padding: '16px 0' })
       + section(stat('<span data-ov-placeholder="required" data-ov-hint="A figure from your own reporting" data-ov-sample="2.4k">2.4k</span>', 'New readers') + stat('<span data-ov-placeholder="required" data-ov-hint="A figure from your own reporting" data-ov-sample="48%">48%</span>', 'Open rate') + stat('<span data-ov-placeholder="required" data-ov-hint="A figure from your own reporting" data-ov-sample="12">12</span>', 'New guides'), { padding: '0 0 16px' })
@@ -86,9 +86,9 @@ export const newsletterTemplates: EmailTemplate[] = [
   {
     key: 'announce-milestone', name: 'Milestone celebration', category: 'Announcement', marketing: true,
     description: 'A big centred number and a thank-you note to celebrate a milestone.',
-    subject: '10,000 thank-yous', preheader: 'We hit a milestone, and you are part of it.',
+    subject: 'A milestone worth sharing', preheader: 'We hit a milestone, and you are part of it.',
     mjml: email(header('', { center: true, background: '[[brand.primary]]' })
-      + section(column(heading('10,000', 72, { align: 'center', color: '#ffffff', padding: '8px 32px 0' })
+      + section(column(heading('<span data-ov-placeholder="required" data-ov-hint="Your real milestone figure" data-ov-sample="10,000">10,000</span>', 72, { align: 'center', color: '#ffffff', padding: '8px 32px 0' })
         + text('customers and counting', { size: 18, align: 'center', color: '#ffffff', padding: '0 32px 32px' })), { background: '[[brand.primary]]' })
       + section(column(image(heroArt(3, 600, 120), 'Bar chart illustration of growth')))
       + section(column(heading('Thank you, {{contact.first_name | friend}}', 24, { align: 'center', padding: '28px 32px 8px' })
@@ -117,9 +117,9 @@ export const newsletterTemplates: EmailTemplate[] = [
       + text('FLASH SALE', { size: 14, align: 'center', color: '[[brand.accent]]', weight: 700, padding: '24px 32px 0' })
       + heading('<span data-ov-placeholder="required" data-ov-hint="Your real offer and its terms" data-ov-sample="48 hours. 40% off.">48 hours. 40% off.</span>', 40, { align: 'center', color: '#ffffff', padding: '4px 32px 8px' })
       + text('Our biggest discount of the year, {{contact.first_name | friend}}. When the clock runs out, so does the offer.', { align: 'center', color: '#d1d5db', padding: '0 48px 20px' })), { background: '#0b1020' })
-      + section(['48<br><span style="font-size:12px;font-weight:400">HOURS</span>', '40%<br><span style="font-size:12px;font-weight:400">OFF</span>', '1<br><span style="font-size:12px;font-weight:400">CODE: FLASH40</span>']
+      + section(['<span data-ov-placeholder="required" data-ov-hint="How long the offer runs" data-ov-sample="48">48</span><br><span style="font-size:12px;font-weight:400">HOURS</span>', '<span data-ov-placeholder="required" data-ov-hint="Your real discount" data-ov-sample="40%">40%</span><br><span style="font-size:12px;font-weight:400">OFF</span>', '1<br><span style="font-size:12px;font-weight:400">CODE: <span data-ov-placeholder="required" data-ov-hint="Your real discount code" data-ov-sample="FLASH40">FLASH40</span></span>']
         .map(value => column(text(value, { size: 30, align: 'center', color: '#ffffff', weight: 700, padding: '18px 8px', lineHeight: '1.1' }), { background: '[[brand.primary]]', padding: '0 6px', radius: '8px' })).join(''), { background: '#0b1020', padding: '0 26px 8px' })
-      + section(column(button('Claim 40% off', '[[brand.website]]', { align: 'center', background: '[[brand.accent]]', color: '#111827', padding: '24px 32px 36px' })), { background: '#0b1020' })
+      + section(column(button('Claim the offer', '[[brand.website]]', { align: 'center', background: '[[brand.accent]]', color: '#111827', padding: '24px 32px 36px' })), { background: '#0b1020' })
       + footer()),
   },
   {
@@ -130,8 +130,8 @@ export const newsletterTemplates: EmailTemplate[] = [
       + section(column(heading('You have earned a reward', 28, { align: 'center', padding: '28px 32px 4px' })
         + text('Thanks for sticking with us, {{contact.first_name | friend}}. Here is what your points unlocked.', { align: 'center', padding: '0 48px 16px' })))
       + section(column(text('YOUR BALANCE', { size: 12, color: '#ffffff', align: 'center', weight: 700, padding: '24px 24px 0' })
-        + heading('1,250 points', 36, { align: 'center', color: '#ffffff', padding: '4px 24px 4px' })
-        + text('Gold member · next tier at 2,000 points', { size: 13, align: 'center', color: '#ffffff', padding: '0 24px 24px' }), { background: '[[brand.primary]]', radius: '12px' }), { padding: '0 48px' })
+        + heading('<span data-ov-placeholder="required" data-ov-hint="Merge the contact&#39;s real points balance" data-ov-sample="1,250 points">1,250 points</span>', 36, { align: 'center', color: '#ffffff', padding: '4px 24px 4px' })
+        + text('<span data-ov-placeholder="required" data-ov-hint="The contact&#39;s real tier" data-ov-sample="Gold member · next tier at 2,000 points">Gold member · next tier at 2,000 points</span>', { size: 13, align: 'center', color: '#ffffff', padding: '0 24px 24px' }), { background: '[[brand.primary]]', radius: '12px' }), { padding: '0 48px' })
       + section(['Free shipping', 'Early access', 'Birthday gift'].map((perk, i) => column(image(badge(['✓', '★', '♥'][i], false), perk, { width: 44, padding: '20px 0 4px' }) + text(perk, { size: 14, align: 'center', weight: 600, padding: '4px 8px 16px' }))).join(''), { padding: '8px 24px' })
       + section(column(button('Redeem my reward', '[[brand.website]]', { align: 'center' }) + spacer(12)))
       + footer()),
