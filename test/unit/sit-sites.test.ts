@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
+import { publishFilled } from '../support/placeholders';
 
 process.env.OVELIO_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
@@ -76,7 +77,7 @@ test('SIT-03 creating a page from a template creates a page design, a bound form
 test('SIT-04 publish snapshots the design; the public page renders SEO tags, the live form and the tracker', async () => {
   const created = await pages.createPage({ name: 'SIT demo page', templateKey: 'saas-demo', slug: 'sit-demo' }, user);
   await pages.updatePageSettings(created.id, { seoTitle: 'Book a demo | Northwind', seoDescription: 'See it live.', noindex: true }, user);
-  const published = await pages.publishPage(created.id, user);
+  const published = await publishFilled(pages, created.id, user);
   assert.equal(published.status, 'published');
   const response = await pub.servePage(new Request('http://localhost:3203/s/sit-demo'), 'sit-demo');
   assert.equal(response.status, 200);
@@ -94,7 +95,7 @@ test('SIT-04 publish snapshots the design; the public page renders SEO tags, the
 
 test('SIT-05 a published form submission creates the CRM contact, links the visitor and emits the platform events', async () => {
   const created = await pages.createPage({ name: 'SIT ebook', templateKey: 'ebook-download', slug: 'sit-ebook' }, user);
-  await pages.publishPage(created.id, user);
+  await publishFilled(pages, created.id, user);
   const formId = created.formId!;
   const invalid = await pub.submitForm(formId, { first_name: 'Ada', email: 'not-an-email' }, meta);
   assert.equal(invalid.status, 422);
@@ -151,7 +152,7 @@ test('SIT-07 a three-step funnel counts unique visitors per step, drop-off and c
   const ids: string[] = [];
   for (const [index, key] of ['ebook-download', 'live-webinar', 'saas-demo'].entries()) {
     const created = await pages.createPage({ name: `SIT funnel ${index}`, templateKey: key, slug: `sit-funnel-${index}` }, user);
-    await pages.publishPage(created.id, user);
+    await publishFilled(pages, created.id, user);
     ids.push(created.id);
   }
   const funnel = await funnels.saveFunnel(null, { name: 'SIT funnel', status: 'active', steps: ids.map((pageId, index) => ({ name: `Step ${index + 1}`, pageId })) }, user);
@@ -248,7 +249,7 @@ test('SIT-17 published booking buttons resolve the active type on workspace and 
   await assert.rejects(pages.publishPage(id, user), /inactive or removed booking type/);
   await save(type.id);
   assert.match(await pages.draftPreview(id), /href="\/book\/sites-demo"/);
-  await pages.publishPage(id, user);
+  await publishFilled(pages, id, user);
   const workspace = await (await pub.servePage(new Request('https://workspace.example.test/s/sit-booking-button'), 'sit-booking-button')).text();
   assert.match(workspace, /<a href="\/book\/sites-demo" class="ovp-btn">Book a demo &amp; Q&amp;A<\/a>/);
   assert.doesNotMatch(workspace, /unrelated\.example\.test|data-ovelio-booking/);
@@ -286,7 +287,7 @@ test('SIT-19 the curated gallery has 22+ distinct templates that validate, and n
   assert.equal(page.seoTitle, pageTemplate('appointment-booking')!.seo!.title);
   const design = await pages.loadDesign(page.designId);
   assert.equal((design.html.match(new RegExp(`data-ovelio-booking="${type.id}"`, 'g')) ?? []).length, 2, 'both booking buttons bound');
-  await pages.publishPage(id, user);
+  await publishFilled(pages, id, user);
   const live = await (await pub.servePage(new Request('http://localhost/s/sit19-clinic'), 'sit19-clinic')).text();
   assert.match(live, /href="\/book\/sit19-first"/);
   assert.match(live, /<title>Book a physiotherapy appointment online/);

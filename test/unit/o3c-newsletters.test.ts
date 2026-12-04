@@ -2,6 +2,7 @@
 // database in developer-preview mode, where the newsletter engine is the preview's simulated Listmonk.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
+import { withoutPlaceholders } from '../support/placeholders';
 
 process.env.OVELIO_DEV_PREVIEW = 'true';
 delete process.env.DATABASE_URL;
@@ -66,6 +67,10 @@ const future = () => new Date(Date.now() + 3 * 86_400_000).toISOString();
 async function readyDraft(name: string) {
   const created = await call<Draft>('POST', 'studio/newsletters', { templateKey: 'announce-update', name });
   assert.equal(created.status, 201);
+  // The author replaces the template's required placeholders with their own words (O3-D5).
+  const design = await call<{ version: number; source: string }>('GET', `studio/designs/${created.data.designId}`);
+  const filled = await call('PATCH', `studio/designs/${created.data.designId}`, { version: design.data.version, source: withoutPlaceholders(design.data.source) });
+  assert.equal(filled.status, 200, JSON.stringify(filled.data));
   const listId = await eligibleList();
   const patched = await call<Draft>('PATCH', `studio/newsletters/${created.data.id}`, {
     version: created.data.version, listIds: [listId], subject: 'News for {{contact.first_name | you}}', preheader: 'What changed this month',
