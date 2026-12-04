@@ -5,7 +5,7 @@
 // with an optimistic version, version history, preview and a publish drawer with SEO, tracking and A/B settings.
 import 'grapesjs/dist/css/grapes.min.css';
 import '@/styles/sites.css';
-import { ArrowLeft, CalendarDays, Eye, History, Monitor, Redo2, Rocket, Settings2, Smartphone, Tablet, Undo2 } from 'lucide-react';
+import { ArrowLeft, Eye, History, Monitor, Redo2, Rocket, Settings2, Smartphone, Tablet, Undo2 } from 'lucide-react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -18,12 +18,18 @@ import { Spinner } from '@astryxdesign/core/Spinner';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import type { CalendarOverview } from '@/contracts/calendar';
-import type { FormSummary, LandingPageDetail, PageDesign, SavedSection } from '@/contracts/sites';
+import type { FormSummary, LandingPageDetail, PageDesign } from '@/contracts/sites';
 import { api, message, useResource } from '../client';
 import { Empty, Modal } from '../ui';
 import { blockDefinitions } from './blocks';
 import { MediaPicker, PublishDrawer, VersionsDrawer } from './builder-panels';
+import { InsertPanel, SectionToolbar, topSection } from './builder-sections';
 import { formCss as formPreviewCss } from '@/templates/pages/form-css';
+
+/** Builder-only canvas styles: hidden sections stay visible (dimmed) to the editor, placeholders are outlined. */
+const canvasHelpCss = `[data-ov-hidden]{opacity:.38;outline:2px dashed #b45309;outline-offset:-2px}
+[data-ov-placeholder="required"],.ov-ph-required{outline:2px dashed #dc2626;outline-offset:2px}
+[data-ov-placeholder="optional"],.ov-ph-optional{outline:2px dashed #94a3b8;outline-offset:2px}`;
 
 type SaveState = { kind: 'saved' | 'saving' | 'dirty' | 'error' | 'conflict'; message?: string; at?: string };
 type Selected = { type: string; tagName: string; formId: string; bookingId: string; bookingLabel: string } | null;
@@ -162,7 +168,6 @@ function styleSectors() {
 
 export function PageBuilder({ pageId, variant }: { pageId: string; variant: string | null }) {
   const canvasRef = useRef<HTMLDivElement>(null);
-  const blocksRef = useRef<HTMLDivElement>(null);
   const layersRef = useRef<HTMLDivElement>(null);
   const stylesRef = useRef<HTMLDivElement>(null);
   const traitsRef = useRef<HTMLDivElement>(null);
@@ -176,7 +181,9 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
   const [ready, setReady] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'saved' });
   const [device, setDevice] = useState('Desktop');
-  const [leftTab, setLeftTab] = useState<'blocks' | 'layers' | 'saved'>('blocks');
+  const [leftTab, setLeftTab] = useState<'blocks' | 'layers'>('blocks');
+  const [tick, setTick] = useState(0);
+  const [saveOpen, setSaveOpen] = useState(false);
   const [rightTab, setRightTab] = useState<'style' | 'settings'>('style');
   const [selected, setSelected] = useState<Selected>(null);
   const [assetRequest, setAssetRequest] = useState<AssetRequest | null>(null);
@@ -258,11 +265,12 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
           showOffsets: true,
           deviceManager: { devices },
           selectorManager: { componentFirst: true },
-          canvasCss: formPreviewCss,
+          canvasCss: formPreviewCss + canvasHelpCss,
           styleManager: { appendTo: stylesRef.current!, sectors: styleSectors() },
           layerManager: { appendTo: layersRef.current! },
           traitManager: { appendTo: traitsRef.current! },
-          blockManager: { appendTo: blocksRef.current!, blocks: blockDefinitions.map(block => ({ id: block.id, label: block.label, category: block.category, media: block.media, content: block.content, activate: block.activate })) },
+          // The Insert panel (builder-sections.tsx) renders the blocks itself: click to insert, or drag via Blocks.startDrag.
+          blockManager: { custom: true, blocks: blockDefinitions.map(block => ({ id: block.id, label: block.label, category: block.category, media: block.media, content: block.content, activate: block.activate })) },
           assetManager: {
             custom: {
               open: (props: { select: (asset: string, complete: boolean) => void; close: () => void }) => setAssetRequest({ select: props.select, close: props.close }),
@@ -278,6 +286,7 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
         setEditor(created);
         const refreshSelection = () => {
           const component = created.getSelected();
+          setTick(value => value + 1);
           if (!component) { setSelected(null); return; }
           const attrs = component.getAttributes();
           setSelected({
@@ -288,6 +297,7 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
         created.on('component:toggled', refreshSelection);
         created.on('component:update:attributes', refreshSelection);
         created.on('update', () => {
+          setTick(value => value + 1);
           setHistory({ undo: created.UndoManager.hasUndo(), redo: created.UndoManager.hasRedo() });
           if (!created.getDirtyCount()) return;
           setSaveState(current => current.kind === 'conflict' ? current : { kind: 'dirty' });
@@ -397,21 +407,17 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
     <div className="ov-sites-body">
       <aside className="ov-sites-left" aria-label="Blocks and layers">
         <div className="ov-sites-tabs" role="tablist">
-          {(['blocks', 'layers', 'saved'] as const).map(tab => <button key={tab} type="button" role="tab" aria-selected={leftTab === tab} className={leftTab === tab ? 'is-active' : ''} onClick={() => setLeftTab(tab)}>
-            {tab === 'blocks' ? 'Add' : tab === 'layers' ? 'Layers' : 'Saved'}
+          {(['blocks', 'layers'] as const).map(tab => <button key={tab} type="button" role="tab" aria-selected={leftTab === tab} className={leftTab === tab ? 'is-active' : ''} onClick={() => setLeftTab(tab)}>
+            {tab === 'blocks' ? 'Insert' : 'Layers'}
           </button>)}
         </div>
         <div className="ov-sites-panel" hidden={leftTab !== 'blocks'}>
-          <Text type="supporting" color="secondary">Drag a block onto the page.</Text>
-          <Button size="sm" variant="secondary" label="Add booking button" icon={<CalendarDays size={16} />} isDisabled={!ready} onClick={addBookingButton} />
-          <div ref={blocksRef} />
+          <InsertPanel editor={editor} ready={ready} onBookingButton={addBookingButton} />
         </div>
         <div className="ov-sites-panel" hidden={leftTab !== 'layers'}><div ref={layersRef} /></div>
-        <div className="ov-sites-panel" hidden={leftTab !== 'saved'}>
-          {leftTab === 'saved' ? <SavedSections editor={editor} /> : null}
-        </div>
       </aside>
       <main className="ov-sites-canvas" aria-label="Page canvas">
+        {ready ? <SectionToolbar editor={editor} selection={tick} onSave={() => setSaveOpen(true)} /> : null}
         {!ready ? <div className="ov-sites-loading"><Spinner /><Text color="secondary">Opening the builder…</Text></div> : null}
         <div ref={canvasRef} className="ov-sites-gjs" />
       </main>
@@ -439,10 +445,11 @@ export function PageBuilder({ pageId, variant }: { pageId: string; variant: stri
             <Text type="supporting" color="secondary">When this page is a funnel step, the link opens the next step.</Text>
           </div> : null}
           <div ref={traitsRef} hidden={!selected} />
-          {selected && selected.type !== 'wrapper' ? <SaveSectionButton editor={editor} /> : null}
+          {selected && selected.type !== 'wrapper' ? <div className="ov-sites-hint"><Button size="sm" variant="ghost" label="Save this section for reuse" onClick={() => setSaveOpen(true)} /></div> : null}
         </div>
       </aside>
     </div>
+    {saveOpen ? <SaveSectionDialog editor={editor} onClose={() => setSaveOpen(false)} /> : null}
     {assetRequest ? <MediaPicker onClose={() => { assetRequest.close(); setAssetRequest(null); }} onPick={url => { assetRequest.select(url, true); setAssetRequest(null); }} /> : null}
     {drawer === 'versions' ? <VersionsDrawer pageId={pageId} query={query} onClose={() => setDrawer(null)} beforeSave={save} onRestored={design => { reloadDesign(design); setDrawer(null); }} /> : null}
     {drawer === 'publish' && page ? <PublishDrawer page={page} onClose={() => setDrawer(null)} onChange={next => { setPage(next); setName(next.name); }} beforePublish={save} /> : null}
@@ -497,65 +504,32 @@ function FormBlockPanel({ formId, pageName, onChange }: { formId: string; pageNa
   </div>;
 }
 
-function SaveSectionButton({ editor }: { editor: Editor | null }) {
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [state, setState] = useState<{ busy?: boolean; error?: string; done?: string }>({});
-  return <div className="ov-sites-hint">
-    <Button size="sm" variant="ghost" label="Save as reusable section" onClick={() => { setOpen(true); setState({}); }} />
-    {state.done ? <Text type="supporting" color="secondary">{state.done}</Text> : null}
-    {open ? <Modal title="Save as a reusable section" onClose={() => setOpen(false)}>
-      <form className="ov-stack-sm" onSubmit={async event => {
-        event.preventDefault();
-        const component = editor?.getSelected();
-        if (!component || !name.trim()) return;
-        setState({ busy: true });
-        try {
-          await api('/sites/sections', 'POST', { name: name.trim(), html: component.toHTML(), css: editor?.getCss({ component }) ?? '' });
-          setOpen(false);
-          setName('');
-          setState({ done: 'Saved. Find it under Saved on the left.' });
-        } catch (cause) {
-          setState({ error: message(cause) });
-        }
-      }}>
-        <TextInput label="Section name" value={name} onChange={setName} isRequired hasAutoFocus />
-        {state.error ? <Banner status="error" title={state.error} /> : null}
-        <div className="ov-actions ov-actions--end">
-          <Button label="Cancel" variant="ghost" onClick={() => setOpen(false)} />
-          <Button label="Save section" type="submit" variant="primary" isLoading={state.busy} isDisabled={!name.trim()} />
-        </div>
-      </form>
-    </Modal> : null}
-  </div>;
-}
-
-function SavedSections({ editor }: { editor: Editor | null }) {
-  const [items, setItems] = useState<SavedSection[]>();
-  const [error, setError] = useState<string>();
-  const load = useCallback(() => api<{ items: SavedSection[] }>('/sites/sections').then(result => setItems(result.items), cause => setError(message(cause))), []);
-  useEffect(() => { void load(); }, [load]);
-  if (error) return <Banner status="error" title={error} />;
-  if (!items) return <div className="ov-actions"><Spinner size="sm" /><Text color="secondary">Loading…</Text></div>;
-  if (!items.length) return <Empty title="No saved sections yet" description="Select a section on the page, open Settings and choose “Save as reusable section”." />;
-  return <ul className="ov-sites-saved">
-    {items.map(item => <li key={item.id}>
-      <span>{item.name}</span>
-      <span className="ov-actions">
-        <Button size="sm" variant="secondary" label="Insert" onClick={() => {
-          if (!editor) return;
-          // Only element-specific (#id) rules travel with a section; class styles come from this page's theme.
-          const own = item.css.match(/(@media[^{]+\{)?#[\w-]+[^{]*\{[^}]*\}\}?/g)?.join('') ?? '';
-          const html = item.html + (own ? `<style>${own}</style>` : '');
-          const target = editor.getSelected();
-          const parent = target?.parent();
-          const added = parent && target ? parent.append(html, { at: parent.components().indexOf(target) + 1 }) : editor.addComponents(html);
-          editor.select(added[0]);
-        }} />
-        <Button size="sm" variant="ghost" label="Delete" onClick={async () => {
-          try { await api(`/sites/sections/${item.id}`, 'DELETE'); void load(); } catch (cause) { setError(message(cause)); }
-        }} />
-      </span>
-    </li>)}
-  </ul>;
+/** Saves the section holding the selection (sanitised on the server) so it appears under Insert › Saved sections. */
+function SaveSectionDialog({ editor, onClose }: { editor: Editor | null; onClose: () => void }) {
+  const section = editor ? topSection(editor, editor.getSelected()) : null;
+  const [name, setName] = useState(section?.getName() ?? '');
+  const [category, setCategory] = useState('Saved');
+  const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
+  return <Modal title="Save section for reuse" onClose={onClose}>
+    <form className="ov-stack-sm" onSubmit={async event => {
+      event.preventDefault();
+      if (!section || !name.trim() || state.busy) return;
+      setState({ busy: true });
+      try {
+        await api('/sites/sections', 'POST', { name: name.trim(), category: category.trim() || 'Saved', html: section.toHTML(), css: editor?.getCss({ component: section }) ?? '' });
+        onClose();
+      } catch (cause) {
+        setState({ error: message(cause) });
+      }
+    }}>
+      {!section ? <Banner status="warning" title="Select a section on the page first" /> : <Text type="supporting" color="secondary">Saves “{section.getName()}” with its content. Scripts and unsafe links are removed.</Text>}
+      <TextInput label="Section name" value={name} onChange={setName} isRequired hasAutoFocus />
+      <TextInput label="Category" description="Groups it in the Insert panel, e.g. Hero or Pricing." value={category} onChange={setCategory} />
+      {state.error ? <Banner status="error" title={state.error} /> : null}
+      <div className="ov-actions ov-actions--end">
+        <Button label="Cancel" variant="ghost" onClick={onClose} />
+        <Button label="Save section" type="submit" variant="primary" isLoading={state.busy} isDisabled={!name.trim() || !section} />
+      </div>
+    </form>
+  </Modal>;
 }
