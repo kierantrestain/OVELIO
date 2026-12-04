@@ -330,3 +330,6 @@ body { background: var(--color-background-body); color: var(--color-text-primary
   .ov-env { padding: 0 8px; }
   .ov-topbar-actions { gap: 0; }
 }
+/* Grid children never grow past their track: wide tables scroll inside their own frame instead of pushing the page. */
+.ov-stack > *, .ov-stack-sm > *, .ov-panel > * { min-width: 0; max-width: 100%; }
+.astryx-card { min-width: 0; }
