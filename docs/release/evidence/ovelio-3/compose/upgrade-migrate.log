@@ -1,0 +1,5 @@
+migrate-1  | Applied migration 080_setup_progress.sql
+migrate-1  | Applied migration 082_crm_lead_qualification.sql
+migrate-1  | Applied migration 086_newsletter_drafts.sql
+migrate-1  | Applied migration 090_sites_publish_studio.sql
+migrate-1  | Applied migration 094_starter_kit_runs.sql

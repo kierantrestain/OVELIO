@@ -1,0 +1,14 @@
+
+== 2.0: environment and image (02:13:10)
+
+== 2.0: start stack (02:13:10)
+
+== 2.0: integration and Compose browser suites create records (as CI does) (02:14:09)
+
+== 2.0: backup (02:17:11)
+
+== 3.0: upgrade in place on the same volumes (02:18:02)
+
+== 3.0: 2.0 records survived the upgrade (02:18:28)
+
+== 3.0: integration suite on upgraded data (02:18:30)

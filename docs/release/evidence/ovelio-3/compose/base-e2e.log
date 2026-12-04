@@ -1,0 +1,122 @@
+
+Running 116 tests using 1 worker
+
+  ✓    1 test/e2e/console.spec.ts:18:1 › console navigation and an interactive CSV import (14.5s)
+  ✓    2 test/e2e/console.spec.ts:48:1 › the tracking snippet records a real browser visit and event (4.5s)
+  ✓    3 test/e2e/console.spec.ts:129:1 › deep-linked workspace tools, command palette, and dark theme render cleanly (28.0s)
+  -    4 test/e2e/preview/features.spec.ts:8:1 › UX-20 a compact environment badge replaces the preview banner and explains itself
+  -    5 test/e2e/preview/features.spec.ts:23:1 › UX-21 a won deal notifies its owner through the bell, and Mark all read clears the count
+  -    6 test/e2e/preview/features.spec.ts:43:1 › UX-22 a starred deal is offered in search before typing, and recents follow record pages
+  -    7 test/e2e/preview/features.spec.ts:63:1 › UX-23 a hidden Overview widget stays hidden after reload, and presets apply
+  -    8 test/e2e/preview/features.spec.ts:89:1 › UX-24 compact table density persists and stays readable at 390 px
+  -    9 test/e2e/preview/journeys.spec.ts:44:1 › UX-10 J2 a deal dragged to another stage is still there after reload
+  -   10 test/e2e/preview/journeys.spec.ts:74:1 › UX-11 J4 a template email keeps a visual text edit after reload
+  -   11 test/e2e/preview/journeys.spec.ts:97:1 › UX-12 J6/J7 a page published from a template captures a signed-out form submission as a contact
+  -   12 test/e2e/preview/journeys.spec.ts:111:1 › UX-13 J10 a form submission enrols the contact in the published flow
+  -   13 test/e2e/preview/journeys.spec.ts:136:1 › UX-14 J11 an unsubscribe link from a sent message blocks later email
+  -   14 test/e2e/preview/journeys.spec.ts:162:1 › UX-16 J12 attribution credits plus unattributed revenue equal won revenue under every model
+  -   15 test/e2e/preview/journeys.spec.ts:195:1 › UX-15 signed-out visitors are sent to sign in
+  -   16 test/e2e/preview/keyboard.spec.ts:5:1 › UX-03 Ctrl+K opens the command palette, finds a page and Escape closes it
+  -   17 test/e2e/preview/keyboard.spec.ts:18:1 › UX-04 the Create menu opens and is navigable from the keyboard
+  -   18 test/e2e/preview/keyboard.spec.ts:43:1 › UX-05 skip link and landmarks
+  -   19 test/e2e/preview/v2-automation.spec.ts:10:1 › JRN-24 a recipe opens with event waits, a goal and nested conditions, and its goal reports in Results
+  -   20 test/e2e/preview/v2-automation.spec.ts:27:1 › JRN-22 JRN-23 a failed run is replayed from the Enrolments tab and the replay shows in its run log
+  -   21 test/e2e/preview/v2-automation.spec.ts:52:1 › REV-13 REV-11 REV-12 aged receivables drill down, and a bank line is matched by hand to the invoice it pays
+  -   22 test/e2e/preview/v2-channels.spec.ts:26:1 › CHN-10..17 an admin sees providers truthfully and a marketer texts a contact only with consent
+  -   23 test/e2e/preview/v2-content.spec.ts:24:1 › JRN-30..35 a campaign goes through review, approval, spend, launch, kit and calendar in the browser
+  -   24 test/e2e/preview/v2-content.spec.ts:97:1 › JRN-34 on a phone the campaign calendar is a list without horizontal scrolling
+  -   25 test/e2e/preview/v2-content.spec.ts:110:1 › EML-30 the new e-commerce and sales email templates appear in the gallery with thumbnails
+  -   26 test/e2e/preview/v2-crm.spec.ts:8:1 › CAL-13 the calendar shows conflicts and change tracking without inventing a connection
+  -   27 test/e2e/preview/v2-crm.spec.ts:18:1 › CHN-01..05 a phone visitor chats from a website and the team assigns, answers and closes it
+  -   28 test/e2e/preview/wave1.spec.ts:63:1 › IQ-01 environment: a compact badge is in the top bar on every page and the large banner is gone
+  -   29 test/e2e/preview/wave1.spec.ts:74:1 › IQ-02 notifications: a form lead creates a notification that appears in the bell
+  -   30 test/e2e/preview/wave1.spec.ts:94:1 › IQ-03 favourites: a starred deal is found in the search palette
+  -   31 test/e2e/preview/wave1.spec.ts:109:1 › IQ-04 dashboards: a hidden Overview widget is still hidden after a reload
+  -   32 test/e2e/preview/wave1.spec.ts:128:1 › IQ-05 density: the toggle changes table row height, and both densities stay readable
+  -   33 test/e2e/preview/wave1.spec.ts:146:1 › IQ-06 CRM lists: filter contacts by owner and stage, then save the view
+  -   34 test/e2e/preview/wave1.spec.ts:176:1 › IQ-07 duplicates: merging two contacts moves their deal to the survivor
+  -   35 test/e2e/preview/wave1.spec.ts:199:1 › IQ-08 lead routing: each new form lead is assigned to the next rep in rotation
+  -   36 test/e2e/preview/wave1.spec.ts:228:1 › IQ-09 stage rules: moving a deal into a stage with a missing required field is refused with the reason
+  -   37 test/e2e/preview/wave1.spec.ts:249:1 › IQ-10 sequence safety: an email step outside the recipient’s send window waits for the next window
+  -   38 test/e2e/preview/wave1.spec.ts:274:1 › IQ-11 email studio: a conditional block renders differently for two contacts in the preview
+  -   39 test/e2e/preview/wave1.spec.ts:298:1 › IQ-12 deliverability: the report lists each check with a measured value or “Unavailable”
+  -   40 test/e2e/preview/wave1.spec.ts:314:1 › IQ-13 template factory: a generated email template opens in the studio and saves
+  -   41 test/e2e/preview/wave1.spec.ts:337:1 › IQ-14 forms: a multi-step form hides a conditional field, and the server ignores or refuses it accordingly
+  -   42 test/e2e/preview/wave1.spec.ts:373:1 › IQ-15 rollback: restoring an older publication republishes it to visitors
+  -   43 test/e2e/preview/wave1.spec.ts:393:1 › IQ-16 redirects: a page’s old address answers 301 with the new one after the slug changes
+  -   44 test/e2e/preview/wave1.spec.ts:411:1 › IQ-17 funnels: a branch routes the visitor by their form answer
+  -   45 test/e2e/preview/wave1.spec.ts:431:1 › IQ-18 media: an uploaded SVG with a script is served sanitised with a CSP sandbox
+  -   46 test/e2e/preview/wave1.spec.ts:453:1 › IQ-19 page factory: a generated page template is created in the builder and publishes
+  -   47 test/e2e/preview/wave2.spec.ts:15:1 › IQ-26 inbox reading, saved replies and team handling fit on desktop and mobile
+  -   48 test/e2e/preview/wave2.spec.ts:118:1 › JRN-14 version history rolls back the active workflow and preserves the draft
+  -   49 test/e2e/preview/wave2.spec.ts:148:1 › SIT-18 insert and publish a booking button that opens the native scheduler on a phone
+  -   50 test/e2e/preview/wave2.spec.ts:223:1 › IQ-24 public booking on a phone links to CRM and starts an appointment workflow
+  -   51 test/e2e/preview/wave2.spec.ts:289:1 › IQ-23 configure an inbound webhook, select it in a workflow and enrol a contact from a signed delivery
+  -   52 test/e2e/preview/wave2.spec.ts:332:1 › IQ-20 revenue: line items → proposal → client signs on a phone → deposit invoice → payment → revenue states
+  -   53 test/e2e/preview/wave2.spec.ts:401:1 › IQ-21 public proposal links: an unknown or malformed token shows a not-found page, never another proposal
+  -   54 test/e2e/preview/wave2.spec.ts:409:1 › IQ-22 experiments: a workflow A/B split reports Collecting with the reason until both paths have enough contacts
+  -   55 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /overview renders without errors, overflow or unnamed controls
+  -   56 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm renders without errors, overflow or unnamed controls
+  -   57 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/companies renders without errors, overflow or unnamed controls
+  -   58 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/segments renders without errors, overflow or unnamed controls
+  -   59 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/lifecycle renders without errors, overflow or unnamed controls
+  -   60 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/scoring renders without errors, overflow or unnamed controls
+  -   61 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/fields renders without errors, overflow or unnamed controls
+  -   62 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /crm/consent renders without errors, overflow or unnamed controls
+  -   63 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales renders without errors, overflow or unnamed controls
+  -   64 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/tasks renders without errors, overflow or unnamed controls
+  -   65 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/sequences renders without errors, overflow or unnamed controls
+  -   66 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/inbox renders without errors, overflow or unnamed controls
+  -   67 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/calendar renders without errors, overflow or unnamed controls
+  -   68 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/proposals renders without errors, overflow or unnamed controls
+  -   69 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/invoices renders without errors, overflow or unnamed controls
+  -   70 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/revenue renders without errors, overflow or unnamed controls
+  -   71 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/forecast renders without errors, overflow or unnamed controls
+  -   72 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/products renders without errors, overflow or unnamed controls
+  -   73 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sales/pipelines renders without errors, overflow or unnamed controls
+  -   74 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing renders without errors, overflow or unnamed controls
+  -   75 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/emails renders without errors, overflow or unnamed controls
+  -   76 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/templates renders without errors, overflow or unnamed controls
+  -   77 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/transactional renders without errors, overflow or unnamed controls
+  -   78 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/brand renders without errors, overflow or unnamed controls
+  -   79 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/deliverability renders without errors, overflow or unnamed controls
+  -   80 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/media renders without errors, overflow or unnamed controls
+  -   81 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /marketing/lists renders without errors, overflow or unnamed controls
+  -   82 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites renders without errors, overflow or unnamed controls
+  -   83 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/funnels renders without errors, overflow or unnamed controls
+  -   84 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/forms renders without errors, overflow or unnamed controls
+  -   85 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/domains renders without errors, overflow or unnamed controls
+  -   86 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/assets renders without errors, overflow or unnamed controls
+  -   87 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/popups renders without errors, overflow or unnamed controls
+  -   88 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /sites/dynamic-content renders without errors, overflow or unnamed controls
+  -   89 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations renders without errors, overflow or unnamed controls
+  -   90 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/templates renders without errors, overflow or unnamed controls
+  -   91 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/runs renders without errors, overflow or unnamed controls
+  -   92 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/emails renders without errors, overflow or unnamed controls
+  -   93 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/webhooks renders without errors, overflow or unnamed controls
+  -   94 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /automations/categories renders without errors, overflow or unnamed controls
+  -   95 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics renders without errors, overflow or unnamed controls
+  -   96 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/sales renders without errors, overflow or unnamed controls
+  -   97 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/marketing renders without errors, overflow or unnamed controls
+  -   98 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/attribution renders without errors, overflow or unnamed controls
+  -   99 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/funnels renders without errors, overflow or unnamed controls
+  -  100 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/website renders without errors, overflow or unnamed controls
+  -  101 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /analytics/reports renders without errors, overflow or unnamed controls
+  -  102 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings renders without errors, overflow or unnamed controls
+  -  103 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/team renders without errors, overflow or unnamed controls
+  -  104 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/mailboxes renders without errors, overflow or unnamed controls
+  -  105 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/channels renders without errors, overflow or unnamed controls
+  -  106 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/connections renders without errors, overflow or unnamed controls
+  -  107 test/e2e/preview/workspaces.spec.ts:43:3 › UX-01 /settings/privacy renders without errors, overflow or unnamed controls
+  -  108 test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 deal detail renders without errors, overflow or unnamed controls
+  -  109 test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 contact detail renders without errors, overflow or unnamed controls
+  -  110 test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 campaign detail renders without errors, overflow or unnamed controls
+  -  111 test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 flow detail renders without errors, overflow or unnamed controls
+  -  112 test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 email studio detail renders without errors, overflow or unnamed controls
+  -  113 test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 page studio detail renders without errors, overflow or unnamed controls
+  -  114 test/e2e/preview/workspaces.spec.ts:58:3 › UX-01 published page detail renders without errors, overflow or unnamed controls
+  -  115 test/e2e/preview/workspaces.spec.ts:71:3 › signed out › UX-02 /login renders the sign-in form cleanly
+  -  116 test/e2e/preview/workspaces.spec.ts:80:3 › signed out › UX-02 developer sign-in from /login lands on Overview
+
+  113 skipped
+  3 passed (47.9s)
