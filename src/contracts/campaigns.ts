@@ -71,6 +71,8 @@ export type CampaignInput = {
   fromEmail?: string;
   templateId?: number;
   archive?: boolean;
+  /** Sent as the campaign's Reply-To header. */
+  replyTo?: string;
 };
 
 export type CampaignArchiveInput = {

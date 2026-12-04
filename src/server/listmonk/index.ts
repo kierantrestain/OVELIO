@@ -663,6 +663,7 @@ export function createListmonk(options: Options) {
       content_type: contentType,
       tags: input.tags ?? [],
       archive: Boolean(input.archive),
+      ...(input.replyTo ? { headers: [{ 'Reply-To': input.replyTo }] } : {}),
       type: 'regular',
       messenger: 'email',
     };

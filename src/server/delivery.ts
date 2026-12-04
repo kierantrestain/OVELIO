@@ -73,16 +73,20 @@ export function mailContent(body: string, template = false, mergeTags = false) {
 
 export function approvedCampaign(input: CampaignInput): CampaignInput {
   const approved = requiredEnv('SMTP_FROM_EMAIL');
-  if (input.fromEmail && input.fromEmail.toLowerCase() !== approved.toLowerCase()) {
+  // "Display name <address>" keeps a campaign-specific sender name; the address must be the configured sender.
+  const named = /^\s*([^<>"\r\n]*?)\s*<([^<>\s]+)>\s*$/.exec(input.fromEmail ?? '');
+  const address = named ? named[2] : input.fromEmail;
+  if (address && address.toLowerCase() !== approved.toLowerCase()) {
     throw new AppError(400, 'Choose the configured sender email address.');
   }
+  if (input.replyTo && !/^[^\s@<>",]+@[^\s@<>",]+\.[^\s@<>",]+$/.test(input.replyTo)) throw new AppError(400, 'Enter a valid reply-to address.');
   const contentType = input.contentType ?? 'html';
   // Email studio exports keep their responsive <style> blocks and Outlook comments; they get the studio's own
   // parser-based sanitiser and Listmonk tag allow-list instead of the plainer body sanitiser.
   const body = contentType === 'plain' || contentType === 'markdown' ? input.body.trim()
     : input.body.includes(studioMarker) ? studioNewsletterBody(input.body) : mailContent(input.body, false, true);
   if (!body) throw new AppError(400, 'Enter email content.');
-  return { ...input, fromEmail: approved, contentType, body };
+  return { ...input, fromEmail: named?.[1] ? `${named[1]} <${approved}>` : approved, contentType, body };
 }
 
 export async function assertDeliveryReady() {
