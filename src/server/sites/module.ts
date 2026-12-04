@@ -137,7 +137,9 @@ export const sitesModule: LaneModule = {
   endpoints: [
     // Templates and saved sections
     route('GET', path('templates'), async () => ({ items: catalogSummaries() })),
-    route('GET', path('templates/(?!favourites$)([a-z0-9-]{1,60})'), async ({ params }): Promise<PageTemplate> => {
+    // Registered before the template key route: the gateway uses the first match, so this wins for "favourites".
+    route('GET', path('templates/favourites'), async ({ user }) => ({ keys: await templateFavourites(user.id) }), 'marketer'),
+    route('GET', path('templates/([a-z0-9-]{1,60})'), async ({ params }): Promise<PageTemplate> => {
       const template = catalogTemplate(params[0]);
       if (!template) throw new AppError(404, 'That template was not found.');
       return template;
@@ -150,7 +152,6 @@ export const sitesModule: LaneModule = {
       await audit(user.id, 'delete', 'page_section', params[0], removed.rows[0].name);
       return new Response(null, { status: 204 });
     }, 'marketer'),
-    route('GET', path('templates/favourites'), async ({ user }) => ({ keys: await templateFavourites(user.id) }), 'marketer'),
     route('PUT', path('templates/favourites'), async ({ request, user }) => {
       const { keys } = await readBody(request, z.object({ keys: z.array(z.string().regex(/^[a-z0-9-]{1,60}$/)).max(500) }));
       const known = new Set(catalogSummaries().map(item => item.key));
