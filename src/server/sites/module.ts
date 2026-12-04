@@ -10,7 +10,11 @@ import { readBody } from '../http';
 import type { LaneModule } from '../platform/types';
 import type { Context } from '../routes/shared';
 import { route } from '../routes/shared';
-import { iso } from './data';
+import { iso, requirePage } from './data';
+import { audit } from '../events';
+import { publishChecks } from './checks';
+import { sanitizePageCss, sanitizePageHtml } from './sanitize';
+import { renderDocument } from './render';
 import { addDomain, listDomains, removeDomain, updateDomain, verifyDomain } from './domains';
 import { createForm, deleteForm, duplicateForm, formInput, getFormDetail, listForms, listSubmissions, searchForms, submissionsCsv, updateForm } from './forms';
 import { deleteFunnel, funnelStats, getFunnel, listFunnels, pageStats, saveFunnel, searchFunnels } from './funnels';
@@ -55,6 +59,7 @@ const settingsInput = z.object({
   utmDefaults: utm,
   abEnabled: z.boolean(),
   controlWeight: z.number().int().min(0).max(100),
+  tracking: z.enum(['standard', 'none']),
 }).partial();
 
 const designInput = z.object({
@@ -81,42 +86,83 @@ const funnelInput = z.object({
   })).max(20).optional(),
 });
 
-const sectionInput = z.object({ name: z.string().trim().min(1).max(120), html: z.string().min(1).max(400_000), css: z.string().max(400_000) });
+const sectionInput = z.object({
+  name: z.string().trim().min(1).max(120), html: z.string().min(1).max(400_000), css: z.string().max(400_000),
+  category: z.string().trim().min(1).max(40).optional(),
+});
+const favouritesKey = 'sites.templateFavourites';
 
 const embedSnippet = (origin: string, formId: string) =>
   `<div data-ovelio-form="${formId}"></div>\n<script src="${origin}/api/public/forms/${formId}/embed.js" async></script>`;
 
-async function savedSections(): Promise<SavedSection[]> {
-  const rows = await db.query<{ id: string; name: string; source: string; css: string; updated_at: Date }>(
-    `SELECT id, name, source, css, updated_at FROM designs WHERE kind = 'page_section' AND status <> 'archived' ORDER BY updated_at DESC LIMIT 200`,
+export async function savedSections(): Promise<SavedSection[]> {
+  const rows = await db.query<{ id: string; name: string; source: string; css: string; updated_at: Date; section_category: string }>(
+    `SELECT id, name, source, css, updated_at, section_category FROM designs WHERE kind = 'page_section' AND status <> 'archived' ORDER BY updated_at DESC LIMIT 200`,
   );
-  return rows.rows.map(row => ({ id: row.id, name: row.name, html: row.source, css: row.css, updatedAt: iso(row.updated_at)! }));
+  return rows.rows.map(row => ({ id: row.id, name: row.name, html: row.source, css: row.css, updatedAt: iso(row.updated_at)!, category: row.section_category }));
+}
+
+/** Saves a reusable section. The HTML goes through the publishing sanitiser first, so a saved section can never carry
+ * script into another page; the CSS through the stylesheet sanitiser. */
+export async function saveSection(input: { name: string; html: string; css: string; category?: string }, userId: string) {
+  const html = sanitizePageHtml(input.html);
+  if (!html.replace(/<[^>]+>/g, '').trim() && !/<(img|svg|iframe)/i.test(html)) throw new AppError(400, 'That section is empty after cleaning. Select a section with content.');
+  const row = (await db.query<{ id: string }>(
+    `INSERT INTO designs (kind, name, source, html, css, status, section_category, created_by, updated_by) VALUES ('page_section', $1, $2, $2, $3, 'ready', $4, $5, $5) RETURNING id`,
+    [input.name, html, sanitizePageCss(input.css), input.category ?? 'Saved', userId],
+  )).rows[0];
+  await audit(userId, 'create', 'page_section', row.id, input.name);
+  return { id: row.id };
+}
+
+async function templateFavourites(userId: string): Promise<string[]> {
+  const row = (await db.query<{ value: unknown }>('SELECT value FROM user_preferences WHERE user_id = $1 AND key = $2', [userId, favouritesKey])).rows[0];
+  return Array.isArray(row?.value) ? (row.value as unknown[]).filter((item): item is string => typeof item === 'string') : [];
 }
 
 const pageId = (context: Context) => context.params[0];
+
+/** A template rendered as a full document for the gallery's device preview: sample form markup, no tracker. */
+function templatePreviewDocument(template: PageTemplate) {
+  const body = sanitizePageHtml(template.html.replace(/data-ovelio-form=""/g, 'data-ovelio-form-preview="1"'))
+    .replace(/(<div[^>]*data-ovelio-form-preview="1"[^>]*>)\s*<\/div>/g, '$1<p style="padding:16px;border:1px dashed #94a3b8;border-radius:8px;font:14px system-ui">The form you choose appears here.</p></div>');
+  return renderDocument({
+    title: `${template.name} · template preview`, description: template.description, canonicalUrl: '', ogImageUrl: '', faviconUrl: '', noindex: true,
+    css: sanitizePageCss(template.css), bodyHtml: body, config: { pageId: null, variant: null, funnelId: null, stepIndex: null, utm: {}, track: false },
+  });
+}
 
 export const sitesModule: LaneModule = {
   name: 'sites',
   endpoints: [
     // Templates and saved sections
     route('GET', path('templates'), async () => ({ items: catalogSummaries() })),
-    route('GET', path('templates/([a-z0-9-]{1,60})'), async ({ params }): Promise<PageTemplate> => {
+    route('GET', path('templates/(?!favourites$)([a-z0-9-]{1,60})'), async ({ params }): Promise<PageTemplate> => {
       const template = catalogTemplate(params[0]);
       if (!template) throw new AppError(404, 'That template was not found.');
       return template;
     }),
     route('GET', path('sections'), async () => ({ items: await savedSections() }), 'marketer'),
-    route('POST', path('sections'), async ({ request, user }) => {
-      const input = await readBody(request, sectionInput, 1024 * 1024);
-      const row = (await db.query<{ id: string }>(
-        `INSERT INTO designs (kind, name, source, html, css, status, created_by, updated_by) VALUES ('page_section', $1, $2, $2, $3, 'ready', $4, $4) RETURNING id`,
-        [input.name, input.html, input.css, user.id],
-      )).rows[0];
-      return { id: row.id };
-    }, 'marketer'),
-    route('DELETE', path('sections/:id'), async ({ params }) => {
-      await db.query(`DELETE FROM designs WHERE id = $1 AND kind = 'page_section'`, [params[0]]);
+    route('POST', path('sections'), async ({ request, user }) => saveSection(await readBody(request, sectionInput, 1024 * 1024), user.id), 'marketer'),
+    route('DELETE', path('sections/:id'), async ({ params, user }) => {
+      const removed = await db.query<{ name: string }>(`DELETE FROM designs WHERE id = $1 AND kind = 'page_section' RETURNING name`, [params[0]]);
+      if (!removed.rows[0]) throw new AppError(404, 'That saved section was not found.');
+      await audit(user.id, 'delete', 'page_section', params[0], removed.rows[0].name);
       return new Response(null, { status: 204 });
+    }, 'marketer'),
+    route('GET', path('templates/favourites'), async ({ user }) => ({ keys: await templateFavourites(user.id) }), 'marketer'),
+    route('PUT', path('templates/favourites'), async ({ request, user }) => {
+      const { keys } = await readBody(request, z.object({ keys: z.array(z.string().regex(/^[a-z0-9-]{1,60}$/)).max(500) }));
+      const known = new Set(catalogSummaries().map(item => item.key));
+      const clean = [...new Set(keys)].filter(key => known.has(key));
+      await db.query(`INSERT INTO user_preferences (user_id, key, value) VALUES ($1, $2, $3) ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+        [user.id, favouritesKey, JSON.stringify(clean)]);
+      return { keys: clean };
+    }, 'marketer'),
+    route('GET', path('templates/([a-z0-9-]{1,60})/preview'), async ({ params }) => {
+      const template = catalogTemplate(params[0]);
+      if (!template) throw new AppError(404, 'That template was not found.');
+      return new Response(templatePreviewDocument(template), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, max-age=300', 'x-robots-tag': 'noindex' } });
     }, 'marketer'),
 
     // Landing pages
@@ -127,6 +173,10 @@ export const sitesModule: LaneModule = {
     route('DELETE', path('pages/:id'), async context => {
       await deletePage(pageId(context), context.user);
       return new Response(null, { status: 204 });
+    }, 'marketer'),
+    route('GET', path('pages/:id/checks'), async context => {
+      await requirePage(pageId(context));
+      return publishChecks(pageId(context));
     }, 'marketer'),
     route('POST', path('pages/:id/publish'), async context => publishPage(pageId(context), context.user), 'marketer'),
     route('POST', path('pages/:id/unpublish'), async context => setPageStatus(pageId(context), 'draft', context.user), 'marketer'),

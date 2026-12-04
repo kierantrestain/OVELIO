@@ -60,7 +60,9 @@ const options: sanitizeHtml.IOptions = {
       return { tagName, attribs };
     },
   },
-  exclusiveFilter: frame => frame.tag === 'img' && /^data:/i.test(frame.attribs.src ?? '') && !/^data:image\/(png|jpe?g|gif|webp);/i.test(frame.attribs.src ?? ''),
+  // Sections hidden in the builder (data-ov-hidden) never reach visitors; unsafe data: images are dropped.
+  exclusiveFilter: frame => 'data-ov-hidden' in frame.attribs
+    || (frame.tag === 'img' && /^data:/i.test(frame.attribs.src ?? '') && !/^data:image\/(png|jpe?g|gif|webp);/i.test(frame.attribs.src ?? '')),
 };
 
 /** The body markup of a page design as safe, publishable HTML. A wrapping <body> element is unwrapped. */

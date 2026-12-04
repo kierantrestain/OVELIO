@@ -106,7 +106,7 @@ export async function servePage(request: Request, slug: string, hostname?: strin
   const document = renderDocument({
     title: page.seo_title || page.name, description: page.seo_description, canonicalUrl: canonical, ogImageUrl: page.og_image_url,
     faviconUrl: page.favicon_url, noindex: page.noindex, css, bodyHtml: body,
-    config: { pageId: page.id, variant, funnelId: funnel?.funnelId ?? null, stepIndex: funnel?.stepIndex ?? null, utm: page.utm_defaults ?? {}, track: true },
+    config: { pageId: page.id, variant, funnelId: funnel?.funnelId ?? null, stepIndex: funnel?.stepIndex ?? null, utm: page.utm_defaults ?? {}, track: page.tracking !== 'none' },
   });
   const headers: Record<string, string> = {};
   if (page.ab_enabled && variants.length) {
@@ -196,8 +196,10 @@ async function recordFunnelProgress(step: { funnelId: string; stepIndex: number;
 
 export async function recordView(raw: unknown) {
   const input = trackInput.parse(raw);
-  const page = (await db.query<{ id: string; utm_defaults: Utm }>(`SELECT id, utm_defaults FROM landing_pages WHERE id = $1 AND status = 'published'`, [input.pageId])).rows[0];
+  const page = (await db.query<{ id: string; utm_defaults: Utm; tracking: string }>(`SELECT id, utm_defaults, tracking FROM landing_pages WHERE id = $1 AND status = 'published'`, [input.pageId])).rows[0];
   if (!page) throw new AppError(404, 'That page is not published.');
+  // O3D: a page published with visit tracking off records no page views, even if a stale tracker posts one.
+  if (page.tracking === 'none') return { recorded: false };
   const utm = cleanUtm(Object.keys(cleanUtm(input.utm)).length ? input.utm : page.utm_defaults ?? {});
   const step = await funnelStep(input.funnelId, input.stepIndex, page.id);
   const [contactId, campaignId] = await Promise.all([

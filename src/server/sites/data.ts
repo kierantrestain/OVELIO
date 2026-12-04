@@ -10,6 +10,8 @@ export type PageRow = {
   published_html: string; published_css: string; published_version: number | null; published_at: Date | null;
   seo_title: string; seo_description: string; og_image_url: string; canonical_url: string; favicon_url: string; noindex: boolean;
   utm_defaults: Utm; ab_enabled: boolean; control_weight: number; created_at: Date; updated_at: Date;
+  /** Added by migration 090 (O3D). */
+  tracking?: 'standard' | 'none';
 };
 
 export type FormRow = {
