@@ -34,5 +34,5 @@ export function unresolvedRequired(markup: string): PlaceholderHit[] {
 export function describePlaceholders(hits: PlaceholderHit[]): string {
   if (!hits.length) return '';
   const names = hits.slice(0, 5).map(hit => `“${hit.hint || hit.excerpt || 'placeholder'}”`).join(', ');
-  return `${hits.length} required placeholder${hits.length === 1 ? '' : 's'} still need real content or removal: ${names}${hits.length > 5 ? '…' : ''}.`;
+  return `${hits.length} required placeholder${hits.length === 1 ? ' still needs' : 's still need'} real content or removal: ${names}${hits.length > 5 ? '…' : ''}.`;
 }
