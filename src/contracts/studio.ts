@@ -105,6 +105,9 @@ export type EmailTemplateSummary = {
   source?: 'curated' | 'factory';
   industry?: string;
   useCase?: string;
+  /** OVELIO 3.0 catalogue metadata (workstream E): layout family and search tags. */
+  layout?: string;
+  tags?: string[];
 };
 
 export type SampleContact = { id: number; name: string; email: string; consent: string; suppressed: boolean };

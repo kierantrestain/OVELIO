@@ -22,8 +22,12 @@ export type PageTemplateSummary = {
   palette: string[];
   hasForm: boolean;
   /** Factory templates name the industry they were generated for. */
-  industry?: TemplateIndustry;
+  industry?: TemplateIndustry | string;
   source?: 'curated' | 'factory';
+  /** OVELIO 3.0 catalogue metadata (workstream E): use case, layout family and search tags. */
+  useCase?: string;
+  layout?: string;
+  tags?: string[];
 };
 
 export const templateIndustries = ['SaaS', 'Agency', 'E-commerce', 'Events', 'Professional services'] as const;
