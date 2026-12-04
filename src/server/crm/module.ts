@@ -6,6 +6,8 @@ import { dealEndpoints } from './deals';
 import { forecastEndpoints } from './forecast';
 import { duplicateEndpoints } from './duplicates';
 import { importEndpoints } from './imports';
+import { captureLead, leadEndpoints } from './leads';
+import { myWorkEndpoints } from './my-work';
 import { listEndpoints } from './lists';
 import { MAILBOX_SYNC_JOB, mailboxEndpoints, runMailboxSync } from './mailboxes';
 import { peopleEndpoints } from './people';
@@ -43,7 +45,7 @@ export async function searchSales(query: string): Promise<SearchResult[]> {
 
 export const crmModule: LaneModule = {
   name: 'crm',
-  endpoints: [...pipelineEndpoints, ...dealEndpoints, ...taskEndpoints, ...peopleEndpoints, ...forecastEndpoints, ...sequenceEndpoints, ...mailboxEndpoints, ...importEndpoints, ...listEndpoints, ...duplicateEndpoints, ...routingEndpoints, ...chatEndpoints],
+  endpoints: [...pipelineEndpoints, ...dealEndpoints, ...taskEndpoints, ...peopleEndpoints, ...forecastEndpoints, ...sequenceEndpoints, ...mailboxEndpoints, ...importEndpoints, ...listEndpoints, ...duplicateEndpoints, ...routingEndpoints, ...chatEndpoints, ...leadEndpoints, ...myWorkEndpoints],
   jobHandlers: {
     [REMINDER_JOB]: runTaskReminder,
     [SEQUENCE_JOB]: runSequenceStep,
@@ -52,6 +54,7 @@ export const crmModule: LaneModule = {
   async onPlatformEvent(event) {
     await stopOnEvent(event);
     await routeLead(event);
+    await captureLead(event);
   },
   async search(query) {
     return searchSales(query);

@@ -118,3 +118,52 @@
   .ov-crm-dropzones { left: 16px; right: 16px; transform: none; }
   .ov-crm-dropzone { min-width: 0; flex: 1; }
 }
+
+/* ── OVELIO 3.0: My work ─────────────────────────────────────────────── */
+.ov-crm-mywork-kpis { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ov-crm-mywork-grid { display: grid; gap: var(--ov-gap); grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+.ov-crm-mywork-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.ov-crm-mywork-task { border-bottom: 1px solid var(--color-border); padding-bottom: 6px; }
+.ov-crm-mywork-task:last-child { border-bottom: 0; }
+.ov-crm-mywork-task .ov-crm-task { border-bottom: 0; padding-bottom: 2px; }
+.ov-crm-mywork-task-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; padding-left: 44px; }
+.ov-crm-mywork-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ov-crm-mywork-stages > li > div { display: flex; justify-content: space-between; gap: 8px; font-size: var(--font-size-sm); margin-bottom: 4px; }
+.ov-crm-mywork-track { display: block; height: 8px; border-radius: 999px; background: var(--ov-chart-muted, var(--color-background-muted)); overflow: hidden; }
+.ov-crm-mywork-track > span { display: block; height: 100%; border-radius: inherit; background: var(--ov-chart, var(--color-accent)); }
+.ov-crm-mywork-quick { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ov-crm-mywork-quick > * { justify-content: flex-start; }
+
+/* ── OVELIO 3.0: Leads ───────────────────────────────────────────────── */
+.ov-crm-factors { display: flex; flex-wrap: wrap; gap: 4px; }
+.ov-crm-factor { font-size: var(--font-size-xs); padding: 1px 6px; border-radius: 999px; background: var(--color-background-muted); color: var(--color-text-secondary); white-space: nowrap; }
+.ov-crm-linkish { all: unset; cursor: pointer; display: block; min-width: 0; border-radius: var(--radius-element); }
+.ov-crm-linkish:hover > * { text-decoration: underline; }
+.ov-crm-linkish:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.ov-crm-lead-facts { display: grid; gap: 8px; margin: 0; padding: 12px; border-radius: var(--radius-element); background: var(--color-background-muted); font-size: var(--font-size-sm); }
+.ov-crm-lead-facts > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px; }
+.ov-crm-lead-facts dt { color: var(--color-text-secondary); }
+.ov-crm-lead-facts dd { margin: 0; overflow-wrap: anywhere; }
+.ov-crm-lead-actions { display: flex; flex-wrap: nowrap; gap: 4px; justify-content: flex-end; }
+.ov-crm-lead-cards { display: none; list-style: none; margin: 0; padding: 0; }
+.ov-crm-lead-card { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
+.ov-crm-lead-card:last-child { border-bottom: 0; }
+.ov-crm-lead-card-top { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+
+@media (max-width: 1100px) {
+  .ov-crm-mywork-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-crm-mywork-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .ov-crm-lead-table { display: none; }
+  .ov-crm-lead-cards { display: grid; }
+}
+@media (max-width: 640px) {
+  .ov-crm-mywork-kpis { gap: 12px; }
+  .ov-crm-mywork-task-foot { padding-left: 0; }
+  .ov-crm-mywork-quick { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Contacts column chooser */
+.ov-crm-columns { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ov-crm-columns li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; border-bottom: 1px solid var(--color-border); }
