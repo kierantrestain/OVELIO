@@ -63,7 +63,7 @@ test('O3D-02 each content problem blocks publishing on the server with its own m
 });
 
 test('O3D-03 form checks: unpublished form, form without email and empty consent statement block; missing consent warns', async () => {
-  const emailField = { key: 'email', label: 'Email', type: 'email' as const, required: true, mapsTo: 'email' };
+  const emailField = { key: 'email', label: 'Email', type: 'email' as const, required: true, mapsTo: 'email' as const };
   const withForm = async (input: Parameters<typeof forms.createForm>[0]) => {
     const form = await forms.createForm(input, user);
     return { formId: form.id, pageId: await pageWith(`${good}<div class="ovp-form-slot" data-ovelio-form="${form.id}"></div>`) };
