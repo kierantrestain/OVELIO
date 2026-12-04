@@ -27,6 +27,9 @@ import {
   compileDesign, createDesign, duplicateDesign, findLink, getDesign, getVersion, linkDesign, listDesigns, listVersions, restoreVersion,
   saveDesign, saveVersion, setStatus,
 } from './designs';
+import {
+  authorisedTestAddresses, createDraft, deleteDraft, duplicateDraft, getDraft, launchDraft, listDrafts, patchDraft, renderDraft, reviewDraft, setArchived, testDraft,
+} from './newsletters';
 import { studioMarker } from './sanitize';
 
 const uuid = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
@@ -34,6 +37,28 @@ const source = z.string().max(600_000);
 const documentData = z.record(z.string(), z.unknown()).refine(value => JSON.stringify(value).length < 3_000_000, 'The design is too large to save.');
 const kind = z.enum(['email', 'email_block']);
 const linkEngine = z.enum(['listmonk_campaign', 'listmonk_template', 'mautic_email']);
+
+const draftStatus = z.enum(['all', 'draft', 'launching', 'scheduled', 'sending', 'sent', 'failed', 'cancelled', 'archived']).optional();
+const draftCreate = z.object({
+  name: z.string().trim().max(120).optional(),
+  templateKey: z.string().max(60).optional(),
+  designId: z.uuid().optional(),
+  brandId: z.uuid().optional(),
+});
+const draftPatch = z.object({
+  version: z.number().int().min(1),
+  name: z.string().trim().max(120).optional(),
+  step: z.enum(['design', 'audience', 'review', 'send']).optional(),
+  designId: z.uuid().optional(),
+  subject: z.string().max(200).optional(),
+  preheader: z.string().max(200).optional(),
+  fromName: z.string().max(80).optional(),
+  replyTo: z.union([z.literal(''), z.email().max(254)]).optional(),
+  listIds: z.array(z.number().int().min(1)).max(20).optional(),
+  sendMode: z.enum(['schedule', 'now']).optional(),
+  sendAt: z.iso.datetime({ offset: true }).nullable().optional(),
+  timezone: z.string().min(1).max(64).optional(),
+});
 
 const createInput = z.object({
   kind: kind.default('email'),
@@ -125,8 +150,10 @@ async function audience(listIds: number[]): Promise<AudienceEstimate> {
     const contacts = devPreviewContacts();
     const reached = new Set<number>();
     const left = new Set<number>();
+    let memberships = 0;
     const rows = lists.filter(list => listIds.includes(list.id)).map(list => {
       const members = contacts.filter(contact => (contact.mailingListIds ?? []).includes(list.id));
+      memberships += members.length;
       const ok = members.filter(contact => contact.consent === 'opted_in' && !contact.suppressed);
       ok.forEach(contact => reached.add(contact.id));
       members.filter(contact => !ok.includes(contact)).forEach(contact => left.add(contact.id));
@@ -136,7 +163,12 @@ async function audience(listIds: number[]): Promise<AudienceEstimate> {
       return { id: list.id, name: list.name, subscribers, eligible: ok.length, excluded: subscribers - ok.length, optin: list.optin ?? '' };
     });
     for (const id of reached) left.delete(id);
-    return { lists: rows, eligible: reached.size, excluded: left.size, sampled: false, note: 'Counted from the sample contacts in this preview.' };
+    const suppressed = [...left].filter(id => contacts.find(contact => contact.id === id)?.suppressed).length;
+    const known = new Set(contacts.filter(contact => listIds.some(listId => (contact.mailingListIds ?? []).includes(listId))).map(contact => contact.id));
+    return {
+      lists: rows, eligible: reached.size, excluded: left.size, sampled: false, note: 'Counted from the sample contacts in this preview.',
+      reasons: { noConsent: left.size - suppressed, suppressed }, duplicates: Math.max(0, memberships - known.size),
+    };
   }
   const { listmonk } = await import('../listmonk');
   const { emailKey } = await import('../config');
@@ -145,6 +177,8 @@ async function audience(listIds: number[]): Promise<AudienceEstimate> {
   let sampled = false;
   const reached = new Set<string>();
   const left = new Set<string>();
+  const suppressedKeys = new Set<string>();
+  let memberships = 0;
   const rows = [];
   for (const list of all.filter(item => listIds.includes(item.id))) {
     const emails: string[] = [];
@@ -158,14 +192,18 @@ async function audience(listIds: number[]): Promise<AudienceEstimate> {
     const allowed = new Set((await db.query<{ email_key: string }>(
       `SELECT email_key FROM contact_state WHERE email_key = ANY($1::text[]) AND consent = 'opted_in'
        AND NOT EXISTS (SELECT 1 FROM suppressions s WHERE s.email_key = contact_state.email_key)`, [keys])).rows.map(row => row.email_key));
+    memberships += keys.length;
+    for (const row of (await db.query<{ email_key: string }>('SELECT email_key FROM suppressions WHERE email_key = ANY($1::text[])', [keys])).rows) suppressedKeys.add(row.email_key);
     const ok = keys.filter(key => allowed.has(key));
     ok.forEach(key => reached.add(key));
     keys.filter(key => !allowed.has(key)).forEach(key => left.add(key));
     rows.push({ id: list.id, name: list.name, subscribers: list.subscriberCount, eligible: ok.length, excluded: keys.length - ok.length, optin: list.optin ?? '' });
   }
   for (const key of reached) left.delete(key);
+  const suppressedLeft = [...left].filter(key => suppressedKeys.has(key)).length;
   return {
     lists: rows, eligible: reached.size, excluded: left.size, sampled,
+    reasons: { noConsent: left.size - suppressedLeft, suppressed: suppressedLeft }, duplicates: Math.max(0, memberships - reached.size - left.size),
     note: sampled ? `Counted the first ${cap.toLocaleString('en-GB')} subscribers of each large list.` : 'Counted from newsletter subscribers and OVELIO consent records.',
   };
 }
@@ -249,6 +287,30 @@ async function seed(sql: Sql) {
 export const studioModule: LaneModule = {
   name: 'studio',
   endpoints: [
+    // OVELIO 3.0 newsletter drafts (src/server/studio/newsletters.ts). Analysts read; marketers create, edit and launch.
+    route('GET', /^studio\/newsletters$/, async ({ query }) => ({
+      items: await listDrafts({ status: draftStatus.parse(query.get('status') ?? undefined), q: z.string().max(120).optional().parse(query.get('q') ?? undefined) }),
+    })),
+    route('POST', /^studio\/newsletters$/, async ({ request, user }) => json(await createDraft(await readBody(request, draftCreate), user.id), 201), 'marketer'),
+    route('GET', /^studio\/newsletters\/test-addresses$/, async () => ({ items: await authorisedTestAddresses() }), 'marketer'),
+    route('GET', new RegExp(`^studio/newsletters/${uuid}$`), async ({ params }) => getDraft(params[0])),
+    route('PATCH', new RegExp(`^studio/newsletters/${uuid}$`), async ({ params, request, user }) => patchDraft(params[0], await readBody(request, draftPatch), user.id), 'marketer'),
+    route('DELETE', new RegExp(`^studio/newsletters/${uuid}$`), async ({ params, user }) => { await deleteDraft(params[0], user.id); return new Response(null, { status: 204 }); }, 'marketer'),
+    route('POST', new RegExp(`^studio/newsletters/${uuid}/duplicate$`), async ({ params, user }) => json(await duplicateDraft(params[0], user.id), 201), 'marketer'),
+    route('POST', new RegExp(`^studio/newsletters/${uuid}/(archive|unarchive)$`), async ({ params, user }) => setArchived(params[0], params[1] === 'archive', user.id), 'marketer'),
+    route('GET', new RegExp(`^studio/newsletters/${uuid}/render$`), async ({ params, query }) =>
+      renderDraft(params[0], query.get('contactId') ? z.coerce.number().int().min(1).parse(query.get('contactId')) : null)),
+    route('GET', new RegExp(`^studio/newsletters/${uuid}/review$`), async ({ params }) => reviewDraft(await getDraft(params[0]), audience), 'marketer'),
+    route('POST', new RegExp(`^studio/newsletters/${uuid}/test$`), async ({ params, request, user }) => {
+      const { to } = await readBody(request, z.object({ to: z.array(z.email().max(254)).min(1).max(5) }));
+      await rateLimit('studio:newsletter-test:' + user.id, 20, 60);
+      return { results: await testDraft(params[0], to, user.id) };
+    }, 'marketer'),
+    route('POST', new RegExp(`^studio/newsletters/${uuid}/launch$`), async ({ params, request, user }) => {
+      const input = await readBody(request, z.object({ version: z.number().int().min(1), idempotencyKey: z.string().min(8).max(80) }));
+      await rateLimit('send:' + user.id, 10, 60);
+      return launchDraft(params[0], input, user.id, audience);
+    }, 'marketer'),
     route('GET', /^studio\/designs$/, designsEndpoint),
     route('POST', /^studio\/designs$/, async ({ request, user }) => {
       const input = await readBody(request, createInput, 4 * 1024 * 1024);
