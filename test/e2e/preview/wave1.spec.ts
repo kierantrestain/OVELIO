@@ -74,7 +74,7 @@ test('IQ-01 environment: a compact badge is in the top bar on every page and the
     await settle(page);
     await expect(page.getByRole('button', { name: /Preview · sample data/ }), route).toBeVisible();
     await expect(page.getByText('Every record here is demonstration data'), route).toHaveCount(0);
-    await expect(page.getByRole('banner').getByRole('button', { name: /Preview environment/ }), `${route}: badge sits in the top bar`).toHaveCount(1);
+    await expect(page.getByRole('banner').getByRole('button', { name: /Preview · sample data/ }), `${route}: badge sits in the top bar`).toHaveCount(1);
   }
   expect(guard.problems()).toEqual([]);
 });
