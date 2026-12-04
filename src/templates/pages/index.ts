@@ -7,6 +7,11 @@ import {
 } from './kit';
 import type { Theme } from './kit';
 import { buildFactoryTemplates } from './factory';
+import { cataloguePages } from './catalogue';
+
+export { cataloguePages, pageIndustries, pageUseCases } from './catalogue';
+export { pageSections } from './sections';
+export type { PageSection } from './sections';
 
 const field = {
   email: (): FormField => ({ key: 'email', label: 'Work email', type: 'email', required: true, placeholder: 'you@company.com', mapsTo: 'email' }),
@@ -297,8 +302,8 @@ export const pageTemplates: PageTemplate[] = definitions.map(item => ({
   html: item.body(item.theme), css: kitCss(item.theme) + (item.extraCss ?? ''),
 }));
 
-/** Curated templates followed by the factory's generated ones (./factory). */
-export const allPageTemplates: PageTemplate[] = [...pageTemplates, ...buildFactoryTemplates()];
+/** Curated templates, the 2.0 factory's generated ones (./factory) and the 3.0 catalogue (./catalogue). */
+export const allPageTemplates: PageTemplate[] = [...pageTemplates, ...buildFactoryTemplates(), ...cataloguePages.map(({ signature: _signature, ...page }) => page)];
 
 export function pageTemplate(key: string): PageTemplate | null {
   if (key === 'blank') return blankTemplate;

@@ -6,6 +6,9 @@ import type { Theme } from './kit';
 export function sectionCss(t: Theme): string {
   const r = t.radius;
   return `/* ovelio-sections-3 */
+.ovp-btn{box-sizing:border-box;max-width:100%;}
+.ovp-nav-links a.ovp-btn{color:${t.accentInk};opacity:1;}.ovp-nav-links a.ovp-btn-ghost{color:inherit;}
+.ovp-dark .ovp-small{color:${t.bg};opacity:0.8;}
 .ovp-x-rev>:first-child{order:2;}.ovp-x-rev>:last-child{order:1;}
 .ovp-x-center{text-align:center;}.ovp-x-center .ovp-icon{margin-left:auto;margin-right:auto;}
 .ovp-x-inline-center{display:inline-flex;margin-left:auto;margin-right:auto;text-align:left;}
