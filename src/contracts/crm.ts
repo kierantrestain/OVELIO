@@ -523,6 +523,7 @@ export function sourceLabel(source: string): string {
   if (source.startsWith('form:')) return 'Form submission';
   if (source.startsWith('sequence:')) return 'Sequence';
   if (source.startsWith('import')) return 'Import';
+  if (source === 'lead') return 'Converted lead';
   return source.charAt(0).toUpperCase() + source.slice(1);
 }
 
@@ -544,3 +545,79 @@ export function positionBetween(previous: number | null, next: number | null): n
   if (next - previous < 1e-6) return null;
   return (previous + next) / 2;
 }
+
+/* ── Lead qualification (OVELIO 3.0, workstream B) ────────────────────── */
+
+export const leadStatuses = ['new', 'working', 'qualified', 'disqualified'] as const;
+export type LeadStatus = (typeof leadStatuses)[number];
+export const leadStatusLabels: Record<LeadStatus, string> = { new: 'New', working: 'Working', qualified: 'Qualified', disqualified: 'Disqualified' };
+
+/** Engagement counted from recorded platform events in the last 30 days; never estimated. */
+export type LeadScoreFactor = { label: string; count: number };
+
+export type Lead = {
+  contactId: number;
+  name: string;
+  email: string;
+  company: string;
+  ownerId: string | null;
+  ownerName: string;
+  status: LeadStatus;
+  /** 'form', 'import', 'manual', 'chat', 'booking'. */
+  source: string;
+  sourceLabel: string;
+  sourceDetail: string;
+  utm: Record<string, string>;
+  /** The contact's lead score from the audience engine's scoring rules. */
+  score: number;
+  scoreFactors: LeadScoreFactor[];
+  lifecycleStage: string | null;
+  nextAction: string;
+  nextActionAt: string | null;
+  nextActionOverdue: boolean;
+  disqualifyReason: string;
+  dealId: string | null;
+  dealName: string;
+  lastActivityAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type LeadPage = { items: Lead[]; total: number; counts: Record<LeadStatus | 'all', number> };
+
+export type LeadPatch = {
+  status?: LeadStatus;
+  disqualifyReason?: string;
+  nextAction?: string;
+  nextActionAt?: string | null;
+};
+
+export type LeadConversion = { deal: Deal; created: boolean };
+
+/* ── My Work (OVELIO 3.0 home) ────────────────────────────────────────── */
+
+export type MyWorkStage = { stageId: string; name: string; count: number; total: number; weighted: number };
+
+export type MyWork = {
+  user: { id: string; name: string };
+  currency: string;
+  kpis: {
+    openPipeline: number;
+    /** Each open deal's value × its win probability. An estimate, never revenue. */
+    weightedPipeline: number;
+    openDeals: number;
+    tasksToday: number;
+    tasksOverdue: number;
+    newLeads: number;
+    /** Null when the viewer has no readable mailbox. */
+    unreadThreads: number | null;
+  };
+  /** Overdue first, then due today; open tasks assigned to the viewer. */
+  priorities: CrmTask[];
+  upcoming: CrmTask[];
+  leads: Lead[];
+  atRiskDeals: Deal[];
+  pipeline: { id: string; name: string; currency: string; stages: MyWorkStage[] } | null;
+  /** False on an empty workspace, so empty sections can say "get started" rather than "nothing assigned". */
+  hasData: boolean;
+};

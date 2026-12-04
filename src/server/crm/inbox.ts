@@ -75,7 +75,7 @@ const threadFilter = z.object({
   assignment: z.enum(['mine', 'unassigned']).nullable(),
 });
 
-async function listThreads(viewerId: string, query: string, unreadOnly: boolean, filters: z.infer<typeof threadFilter>): Promise<InboxThreadSummary[]> {
+export async function listThreads(viewerId: string, query: string, unreadOnly: boolean, filters: z.infer<typeof threadFilter>): Promise<InboxThreadSummary[]> {
   const { rows } = await db.query<ThreadMessageRow & {
     mailbox_id: string; mailbox_email: string; thread_key: string; count: string; unread: boolean;
     status: InboxThreadSummary['status']; assignee_name: string | null;
