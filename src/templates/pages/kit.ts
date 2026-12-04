@@ -3,6 +3,10 @@
 // custom properties inside shorthands), so blocks dropped into a page pick up that page's look automatically.
 // Everything is self-contained: system font stacks and inline SVG art, no external fonts, images or scripts.
 
+import { placeholder } from '../placeholders';
+
+import { sectionCss } from './section-css';
+
 export type Theme = {
   font: string;
   headingFont: string;
@@ -135,10 +139,13 @@ img,svg{max-width:100%;}
 .ovf input:focus,.ovf select:focus,.ovf textarea:focus{border-color:${t.accent};box-shadow:0 0 0 3px ${t.accentSoft};}
 @media (max-width: 992px){.ovp-hero-grid{grid-template-columns:1fr;gap:40px;}.ovp-row{grid-template-columns:1fr;gap:36px;}.ovp-grid-3{grid-template-columns:repeat(2, minmax(0, 1fr));}.ovp-grid-4{grid-template-columns:repeat(2, minmax(0, 1fr));}.ovp-nav-links{display:none;}.ovp-section{padding-top:64px;padding-bottom:64px;}}
 @media (max-width: 480px){.ovp-wrap{padding-left:18px;padding-right:18px;}.ovp-grid-2{grid-template-columns:1fr;}.ovp-grid-3{grid-template-columns:1fr;}.ovp-grid-4{grid-template-columns:1fr 1fr;gap:16px;}.ovp-hero{padding-bottom:56px;}.ovp-hero-grid{padding-top:24px;}.ovp-section{padding-top:52px;padding-bottom:52px;}.ovp-form-card{padding:22px;}.ovp-card{padding:22px;}.ovp-agenda-row{grid-template-columns:1fr;gap:4px;}.ovp-cta{padding:44px 20px;}.ovp-countdown{gap:8px;flex-wrap:nowrap;}.ovp-cd-box{min-width:0;flex:1 1 0;padding:10px 4px;}.ovp-cd-num{font-size:24px;}.ovp-cd-label{font-size:10px;letter-spacing:0.04em;}.ovp-btn{display:block;width:100%;}.ovp-footer a{margin-left:0;margin-right:16px;}}
-`;
+` + sectionCss(t);
 }
 
 // ── Sections ────────────────────────────────────────────────────────────────────────────────────────────────────
+// Social proof (logos, statistics, testimonials, prices, speakers) is never presented as real: those sections render
+// required placeholders (src/templates/placeholders.ts) that block publishing until the customer supplies real,
+// verifiable content or deletes the section.
 
 const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -180,7 +187,10 @@ export function heroCenter(input: { brand: string; links?: string[]; pill?: stri
 }
 
 export function logos(title: string, names: string[]) {
-  return `<section class="ovp-alt"><p class="ovp-logos-title">${esc(title)}</p><div class="ovp-wrap ovp-logos">${names.map(name => `<span class="ovp-logo">${esc(name)}</span>`).join('')}</div></section>`;
+  const count = Math.max(3, Math.min(6, names.length));
+  return `<section class="ovp-alt"><p class="ovp-logos-title">${placeholder(esc(title), 'Only show logos of clients who agreed to be named, or delete this section')}</p><div class="ovp-wrap ovp-logos">`
+    + Array.from({ length: count }, (_, index) => `<span class="ovp-logo ovp-logo-slot">${placeholder(`Client logo ${index + 1}`, 'Replace with a client logo you have permission to use')}</span>`).join('')
+    + `</div></section>`;
 }
 
 const iconPaths: Record<string, string> = {
@@ -212,21 +222,21 @@ export function features(input: { id?: string; eyebrow?: string; title: string; 
 
 export function stats(items: { value: string; label: string }[], alt = false) {
   return `<section class="ovp-section${alt ? ' ovp-alt' : ''}" style="padding-top:56px;padding-bottom:56px"><div class="ovp-wrap ovp-grid-${items.length === 3 ? 3 : 4}">`
-    + items.map(item => `<div class="ovp-stat"><div class="ovp-stat-value">${esc(item.value)}</div><div class="ovp-stat-label">${esc(item.label)}</div></div>`).join('')
+    + items.map(item => `<div class="ovp-stat"><div class="ovp-stat-value">${placeholder(esc(item.value), 'Replace with a figure you can verify')}</div><div class="ovp-stat-label">${esc(item.label)}</div></div>`).join('')
     + `</div></section>`;
 }
 
 export function testimonials(input: { title: string; items: { quote: string; name: string; role: string }[]; alt?: boolean }) {
   return `<section class="ovp-section${input.alt ? ' ovp-alt' : ''}" id="testimonials"><div class="ovp-wrap"><div class="ovp-head"><h2 class="ovp-h2">${esc(input.title)}</h2></div>`
-    + `<div class="ovp-grid-${input.items.length === 2 ? 2 : 3}">${input.items.map(item => `<figure class="ovp-card" style="margin:0"><blockquote class="ovp-quote">“${esc(item.quote)}”</blockquote>`
-      + `<figcaption class="ovp-person"><span class="ovp-avatar">${initials(item.name)}</span><span><span class="ovp-name">${esc(item.name)}</span><br><span class="ovp-role">${esc(item.role)}</span></span></figcaption></figure>`).join('')}</div></div></section>`;
+    + `<div class="ovp-grid-${input.items.length === 2 ? 2 : 3}">${input.items.map((item, index) => `<figure class="ovp-card" style="margin:0"><blockquote class="ovp-quote">“${placeholder(esc(item.quote), 'Replace with a real customer quote you have permission to publish')}”</blockquote>`
+      + `<figcaption class="ovp-person"><span class="ovp-avatar">${index + 1}</span><span><span class="ovp-name">${placeholder('Customer name', 'Name of the customer quoted')}</span><br><span class="ovp-role">${placeholder('Role, company', 'Their role and company')}</span></span></figcaption></figure>`).join('')}</div></div></section>`;
 }
 
 export function pricing(input: { title: string; lead?: string; plans: { name: string; price: string; period?: string; text: string; features: string[]; cta: string; featured?: boolean }[]; alt?: boolean }) {
   return `<section class="ovp-section${input.alt ? ' ovp-alt' : ''}" id="pricing"><div class="ovp-wrap"><div class="ovp-head"><h2 class="ovp-h2">${esc(input.title)}</h2>${input.lead ? `<p class="ovp-lead">${esc(input.lead)}</p>` : ''}</div>`
     + `<div class="ovp-grid-${input.plans.length}">${input.plans.map(plan => `<div class="ovp-card ovp-plan${plan.featured ? ' ovp-plan-featured' : ''}">`
       + `${plan.featured ? '<span class="ovp-pill" style="align-self:flex-start">Most popular</span>' : ''}<h3 class="ovp-h3">${esc(plan.name)}</h3>`
-      + `<div class="ovp-price">${esc(plan.price)}${plan.period ? `<small> ${esc(plan.period)}</small>` : ''}</div><p class="ovp-text">${esc(plan.text)}</p>`
+      + `<div class="ovp-price">${placeholder(esc(plan.price), 'Set your real price')}${plan.period ? `<small> ${esc(plan.period)}</small>` : ''}</div><p class="ovp-text">${esc(plan.text)}</p>`
       + `${checks(plan.features)}<a class="ovp-btn${plan.featured ? '' : ' ovp-btn-ghost'}" href="#register">${esc(plan.cta)}</a></div>`).join('')}</div></div></section>`;
 }
 
@@ -242,13 +252,13 @@ export function steps(input: { title: string; items: { title: string; text: stri
 
 export function agenda(input: { id?: string; title: string; items: { time: string; title: string; who: string }[]; alt?: boolean }) {
   return `<section class="ovp-section${input.alt ? ' ovp-alt' : ''}" id="${input.id ?? 'agenda'}"><div class="ovp-wrap"><div class="ovp-head"><h2 class="ovp-h2">${esc(input.title)}</h2></div><div class="ovp-agenda">`
-    + input.items.map(item => `<div class="ovp-agenda-row"><div class="ovp-time">${esc(item.time)}</div><div><div class="ovp-name">${esc(item.title)}</div><div class="ovp-role">${esc(item.who)}</div></div></div>`).join('')
+    + input.items.map(item => `<div class="ovp-agenda-row"><div class="ovp-time">${esc(item.time)}</div><div><div class="ovp-name">${esc(item.title)}</div><div class="ovp-role">${placeholder(esc(item.who), 'Confirmed host or speaker', 'optional')}</div></div></div>`).join('')
     + `</div></div></section>`;
 }
 
 export function speakers(input: { title: string; people: { name: string; role: string }[]; alt?: boolean }) {
   return `<section class="ovp-section${input.alt ? ' ovp-alt' : ''}" id="speakers"><div class="ovp-wrap"><div class="ovp-head"><h2 class="ovp-h2">${esc(input.title)}</h2></div>`
-    + `<div class="ovp-grid-${Math.min(4, input.people.length)}">${input.people.map(person => `<div class="ovp-card" style="text-align:center"><div class="ovp-avatar ovp-avatar-lg">${initials(person.name)}</div><div class="ovp-name">${esc(person.name)}</div><div class="ovp-role">${esc(person.role)}</div></div>`).join('')}</div></div></section>`;
+    + `<div class="ovp-grid-${Math.min(4, input.people.length)}">${input.people.map((person, index) => `<div class="ovp-card" style="text-align:center"><div class="ovp-avatar ovp-avatar-lg">${index + 1}</div><div class="ovp-name">${placeholder('Speaker name', 'A confirmed speaker')}</div><div class="ovp-role">${placeholder(esc(person.role), 'Their role and organisation')}</div></div>`).join('')}</div></div></section>`;
 }
 
 export function countdown(isoDate: string) {

@@ -169,8 +169,8 @@ test('SIT-16 the page template factory is deterministic, covers every industry a
   const bad = { ...first[0], html: first[0].html.replace('<section', '<section onclick="alert(1)"') + '<script>alert(1)</script>' };
   assert.ok(validatePageTemplate(bad).includes('contains script'));
   assert.ok(validatePageTemplate({ ...first[0], html: first[0].html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/, '') }).includes('needs exactly one h1'));
-  const { pageTemplates } = await import('../../src/templates/pages');
-  assert.equal(templateCatalog().length, first.length + pageTemplates.length, 'curated and factory templates all pass');
+  const { pageTemplates, cataloguePages } = await import('../../src/templates/pages');
+  assert.equal(templateCatalog().length, first.length + pageTemplates.length + cataloguePages.length, 'curated, factory and 3.0 catalogue templates all pass');
   assert.ok(catalogSummaries().some(item => item.source === 'factory' && item.industry === 'E-commerce'));
   const created = await pages.createPage({ name: 'SIT factory page', templateKey: 'f-events-event-registration', slug: 'sit-factory' }, user);
   await pages.publishPage(created.id, user);
