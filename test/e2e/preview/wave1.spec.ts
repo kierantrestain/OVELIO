@@ -455,7 +455,9 @@ test('IQ-19 page factory: a generated page template is created in the builder an
   await page.goto('/sites?create=page');
   const gallery = page.getByRole('dialog', { name: 'Choose a template' });
   await gallery.getByRole('textbox', { name: 'Search templates' }).fill('Event registration · Events');
-  await gallery.getByRole('button', { name: /Event registration · Events/ }).first().click();
+  // O3D: "Use template" is one click; naming the page and choosing its form is the preview's customise path.
+  await gallery.getByRole('button', { name: /Preview the Event registration · Events template/ }).first().click();
+  await page.getByRole('dialog', { name: /Event registration · Events/ }).getByRole('button', { name: 'Name it and choose a form…' }).click();
   const create = page.getByRole('dialog', { name: /New page from “Event registration · Events”/ });
   await create.getByRole('textbox', { name: 'Page name' }).fill(name);
   await create.getByRole('button', { name: 'Create and open the builder' }).click();

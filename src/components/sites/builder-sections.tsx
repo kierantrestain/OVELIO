@@ -88,11 +88,11 @@ export function InsertPanel({ editor, ready, onBookingButton }: { editor: Editor
         <div className="ov-sites-insert-grid">
           {shown.map(block => <button key={block.id} type="button" className="ov-sites-insert-item" draggable={ready} disabled={!ready}
             onDragStart={event => dragStart(block, event)} onDragEnd={() => editor?.Blocks.endDrag(false)}
-            onClick={() => editor && insertContent(editor, block.content, block.activate)} title={`Add ${block.label}`}>
+            onClick={() => editor && insertContent(editor, block.content, block.activate)} aria-label={`Add ${block.label}`} title={`Add ${block.label}`}>
             <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: block.media }} />
             <span>{block.label}</span>
           </button>)}
-          {booking ? <button type="button" className="ov-sites-insert-item" disabled={!ready} onClick={onBookingButton} title="Add a booking button">
+          {booking ? <button type="button" className="ov-sites-insert-item" disabled={!ready} onClick={onBookingButton} aria-label="Add booking button" title="Add a booking button">
             <CalendarDays size={28} aria-hidden="true" strokeWidth={1.6} /><span>Booking button</span>
           </button> : null}
         </div>
