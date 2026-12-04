@@ -54,7 +54,8 @@ function relative(at: number, now: number) {
 
 const mergeSelect = `<select class="ov-studio-rte-select" aria-label="Insert personalisation" title="Insert personalisation"><option value="">{{ }} Personalise</option>${mergeTags.map(tag => `<option value="${tag.tag}${tag.group === 'Contact' && tag.tag === 'contact.first_name' ? ' | there' : ''}">${tag.label}</option>`).join('')}</select>`;
 
-export function EmailStudio({ id }: { id: string }) {
+export function EmailStudio({ id, returnTo }: { id: string; returnTo?: string }) {
+  const back = returnTo ? { href: returnTo, label: 'Newsletter', aria: 'Back to newsletter' } : { href: '/marketing/templates?tab=designs', label: 'Marketing', aria: 'Back to Marketing' };
   const preview = usePreview();
   const canvasRef = useRef<HTMLDivElement>(null);
   const blocksRef = useRef<HTMLDivElement>(null);
@@ -298,13 +299,13 @@ export function EmailStudio({ id }: { id: string }) {
   const isSection = !!selected && sectionTypes.includes(selected.type);
 
   if (loadError) return <div className="ov-studio-error"><Banner status="error" title="This email could not be opened" description={loadError} />
-    <NextLink href="/marketing/templates?tab=designs">Back to My designs</NextLink></div>;
+    <NextLink href={back.href}>{returnTo ? 'Back to newsletter' : 'Back to My designs'}</NextLink></div>;
 
   return <div className={`ov-studio ${mobilePanel ? 'ov-studio--panel-' + mobilePanel : ''}`}>
     <header className="ov-studio-top">
       <div className="ov-studio-top-row">
-        <NextLink href="/marketing/templates?tab=designs" className="ov-studio-back" aria-label="Back to Marketing" onClick={() => { void flush().catch(() => {}); }}>
-          <ArrowLeft size={16} aria-hidden="true" /><span>Marketing</span>
+        <NextLink href={back.href} className="ov-studio-back" aria-label={back.aria} onClick={() => { void flush().catch(() => {}); }}>
+          <ArrowLeft size={16} aria-hidden="true" /><span>{back.label}</span>
         </NextLink>
         <input className="ov-studio-name" aria-label="Email name" value={meta.name} onChange={event => updateMeta('name', event.target.value)} maxLength={120} placeholder="Untitled email" />
         <span className={`ov-studio-status ov-studio-status--${saveState}`} role="status" aria-live="polite">

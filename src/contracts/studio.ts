@@ -158,6 +158,10 @@ export type AudienceEstimate = {
   /** True when only the first part of a very large list was counted. */
   sampled: boolean;
   note: string;
+  /** Why subscribers are left out, where it can be counted: no recorded consent versus unsubscribed/bounced/suppressed. */
+  reasons?: { noConsent: number; suppressed: number };
+  /** Subscribers on more than one chosen list, counted once. */
+  duplicates?: number;
 };
 
 /**
@@ -235,3 +239,54 @@ export type DeliverabilityCheck = {
 };
 
 export type LinkCheck = { url: string; status: 'ok' | 'redirect' | 'broken' | 'unreachable' | 'skipped'; code: number | null; detail: string };
+
+// ── OVELIO 3.0 Newsletter Studio: persistent newsletter drafts (workstream C, migration 086) ──────────────────────
+
+export const newsletterSteps = ['design', 'audience', 'review', 'send'] as const;
+export type NewsletterStep = (typeof newsletterSteps)[number];
+export type NewsletterStatus = 'draft' | 'launching' | 'scheduled' | 'sending' | 'sent' | 'failed' | 'cancelled' | 'archived';
+
+export type NewsletterDraft = {
+  id: string;
+  name: string;
+  status: NewsletterStatus;
+  step: NewsletterStep;
+  designId: string | null;
+  designName: string | null;
+  /** Campaign-specific: never written back to the design, so campaigns sharing a design stay independent. */
+  subject: string;
+  preheader: string;
+  fromName: string;
+  replyTo: string;
+  listIds: number[];
+  sendMode: 'schedule' | 'now';
+  sendAt: string | null;
+  timezone: string;
+  engineCampaignId: number | null;
+  approvedAt: string | null;
+  approvedBy: string | null;
+  lastError: string;
+  version: number;
+  createdBy: string | null;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Other drafts that use the same design (editing the design changes them too until they are launched). */
+  sharedWith: number;
+};
+
+export type NewsletterDraftPatch = Partial<Pick<NewsletterDraft, 'name' | 'step' | 'designId' | 'subject' | 'preheader' | 'fromName' | 'replyTo' | 'listIds' | 'sendMode' | 'sendAt' | 'timezone'>> & { version: number };
+
+export type ReviewCheck = {
+  id: string;
+  group: 'Content' | 'Sender' | 'Audience' | 'Schedule' | 'Compliance';
+  label: string;
+  status: 'pass' | 'warn' | 'fail';
+  detail: string;
+  /** Step that fixes it. */
+  step: NewsletterStep;
+};
+
+export type NewsletterReview = { checks: ReviewCheck[]; blocking: number; warnings: number; sender: { email: string; name: string; simulated: boolean } };
+
+export type NewsletterLaunchResult = { draft: NewsletterDraft; campaignId: number | null; duplicate: boolean };
