@@ -76,3 +76,18 @@ Visual review of the generated catalogue was sampled (about 10 pages and 8 email
 | DEF-04 | Medium | Newsletter | Create-campaign flow is a modal: closing it loses every choice; no resumable draft; subject edits mutate the shared design. | fixed: persistent drafts (O3C-01..08) |
 | DEF-05 | Medium | Navigation | Eight top-level workspaces with Sales separate from CRM; rare configuration mixed into daily navigation. | fixed in slice 0 (O3-D1) |
 | DEF-06 | Medium | Sites | 3.0 template preview framed an API URL that the console CSP (`frame-ancestors 'none'`) refuses, so it showed nothing. Found by IQ-19's console guard. | fixed in 72ceb03 (srcdoc preview) |
+
+## 6. Release evidence (2026-12-04)
+
+| Check | Result |
+|---|---|
+| Lint, typecheck, build | clean |
+| Unit (`npm test`) | 484 / 484 pass |
+| Preview browser suite | 184 passed, 1 skipped by design (run on 72ceb03); UX-10 and IQ-01 updated after the accessibility fixes and re-run green |
+| CI "Verify OVELIO" on PR 6 (60e8ecf) | acceptance (Compose integration, persistence, isolation, backup/restore) and performance green |
+| Compose upgrade | 2.0 stack + its integration and browser suites → backup → 3.0 image on the same volumes; migrations 080–094 applied; `verify-state persisted` passed ([compose/](../release/evidence/ovelio-3/compose/)). 3.0 integration on upgraded data: 9/10, the tenth fixed in 166a4c7 (placeholder fill) and green in CI. Rollback restore step **not re-run** on the final image (outstanding). |
+| WCAG 2.2 AA (axe, 53 routes) | 1440: 5 Reports pages with label-in-name issues, fixed in be85d4c. 768/390: one critical `button-name` on every page, a regression from 196a26d, fixed in be85d4c. **Re-sweep on the final build outstanding.** |
+| Control exerciser | 39 of 53 routes before it was stopped for time: 225 opened a dialog/menu, 51 made an API request, 6 navigated, 12 inert, 4 not clickable, 30 skipped as destructive, 0 errors ([after/exercise-partial.log](../release/evidence/ovelio-3/after/exercise-partial.log)) |
+| Interaction inventory | 3,166 control rows: 3,126 rendered, 33 exercised by a named browser spec, 7 unnamed (DEF-02: 5 baseline, plus `/crm/leads` and `/marketing/templates` at narrow widths) ([CSV](../release/evidence/ovelio-3/interaction-inventory.csv)) |
+| Live providers | all BLOCKED, no credentials ([matrix](../release/evidence/ovelio-3/live-providers.md)) |
+| UX timings with people | not done; no human testing in this work |
