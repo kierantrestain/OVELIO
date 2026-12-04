@@ -146,7 +146,7 @@ body { background: var(--color-background-body); color: var(--color-text-primary
 .ov-page:has(> .ov-wide), .ov-page:has(> * > .ov-wide) { max-width: none; }
 @media (max-width: 860px) {
   .ov-brand-link { width: auto; }
-  .ov-cmd-trigger span { display: none; }
+  .ov-cmd-trigger .ov-cmd-trigger-text, .ov-cmd-trigger .ov-cmd-trigger-kbd { display: none; }
 }
 
 /* ── Design system pass (UX lane) ────────────────────────────────────────── */

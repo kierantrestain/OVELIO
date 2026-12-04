@@ -215,8 +215,8 @@ function ShellFrame({ user, workspace, devPreview = false, children }: ShellProp
       <EnvironmentBadge preview={devPreview} />
       <button type="button" className="ov-cmd-trigger" onClick={() => setPaletteOpen(true)}>
         <Search size={14} aria-hidden="true" />
-        <span>Search…</span><span className="ov-visually-hidden"> records and pages</span>
-        <span aria-hidden="true"><Kbd keys="mod+k" /></span>
+        <span className="ov-cmd-trigger-text" aria-hidden="true">Search…</span><span className="ov-visually-hidden">Search records and pages</span>
+        <span className="ov-cmd-trigger-kbd" aria-hidden="true"><Kbd keys="mod+k" /></span>
       </button>
       {creatable.length ? <DropdownMenu
         button={{ label: 'Create', variant: 'primary', size: 'sm', icon: <Plus size={16} aria-hidden="true" /> }}
