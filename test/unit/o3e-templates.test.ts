@@ -39,7 +39,7 @@ test('O3E-03 email library: unique keys, catalogue counts and metadata', () => {
   const industries = new Set(industryPacks.map(pack => pack.key));
   assert.equal(industries.size, 10);
   for (const pack of industryPacks) assert.equal(catalogueEmails.filter(item => item.industry === pack.key).length, 25, pack.key);
-  const useCases = new Set(factoryUseCases.map(item => item.key));
+  const useCases = new Set<string>(factoryUseCases.map(item => item.key));
   for (const item of allTemplates) {
     assert.ok(item.useCase && useCases.has(item.useCase), `${item.key} has an unknown use case ${item.useCase}`);
     assert.ok(item.layout, `${item.key} has no layout`);
@@ -129,4 +129,22 @@ test('O3E-09 sections: 150+ unique, sanitiser-safe, labelled illustrations, h1 o
     assert.equal(tags(sanitizePageHtml(bound)), tags(bound), `${section.id} loses elements when sanitised`);
     assert.equal(section.hasForm, /data-ovelio-form=""/.test(section.html), section.id);
   }
+});
+
+test('O3E-10 gallery filters combine industry, use case, layout, favourites and tag search', async () => {
+  const { filterTemplates } = await import('../../src/components/studio/template-filters');
+  const { templateSummary } = await import('../../src/templates/email');
+  const items = allTemplates.map(templateSummary);
+  const all = { industry: 'all', useCase: 'all', layout: 'all', query: '', favouritesOnly: false };
+  assert.equal(filterTemplates(items, all).length, items.length);
+  const retailEvents = filterTemplates(items, { ...all, industry: 'retail', useCase: 'event' });
+  assert.equal(retailEvents.length, 3);
+  assert.ok(retailEvents.every(item => item.industry === 'retail' && item.useCase === 'event'));
+  const layout = catalogueEmails[0].layout!;
+  assert.ok(filterTemplates(items, { ...all, layout }).every(item => item.layout === layout));
+  const tagged = filterTemplates(items, { ...all, query: 'hospitality offer' });
+  assert.ok(tagged.length > 0 && tagged.every(item => `${item.name} ${item.description} ${item.tags?.join(' ')}`.toLowerCase().includes('hospitality')));
+  assert.deepEqual(filterTemplates(items, { ...all, favouritesOnly: true }, [items[5].key]).map(item => item.key), [items[5].key]);
+  assert.equal(filterTemplates(items, { ...all, query: 'zz-no-such-template' }).length, 0);
+  assert.ok(!('mjml' in items[0]) && !('signature' in items[300]), 'summaries leave the source out');
 });

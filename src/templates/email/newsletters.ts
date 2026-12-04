@@ -49,7 +49,7 @@ export const newsletterTemplates: EmailTemplate[] = [
     mjml: email(section(column(spacer(20) + '[[brand.logo_block_center]]'
       + heading('The weekly roundup', 34, { align: 'center', color: '#ffffff', padding: '20px 32px 4px' })
       + text('Five things worth your time, picked for {{contact.first_name | you}}.', { align: 'center', color: '#e5e7eb', padding: '0 32px 28px' })), { background: '[[brand.text]]' })
-      + section(column(['A practical guide to cleaner contact data', 'Five subject lines that doubled our opens', 'What we learned from our onboarding calls', 'The quiet power of a plain-text email', 'Our favourite tools this week']
+      + section(column(['A practical guide to cleaner contact data', 'Five subject lines worth testing', 'What we learned from our onboarding calls', 'The quiet power of a plain-text email', 'Our favourite tools this week']
         .map((item, i) => text(`<span style="display:inline-block;width:28px;color:[[brand.primary]];font-weight:700">${String(i + 1).padStart(2, '0')}</span><a href="[[brand.website]]" style="color:[[brand.text]];text-decoration:none;font-weight:600">${item}</a>`, { size: 16, padding: '10px 32px' })).join('')
         + divider('20px 32px 8px')), { padding: '16px 0' })
       + section(stat('<span data-ov-placeholder="required" data-ov-hint="A figure from your own reporting" data-ov-sample="2.4k">2.4k</span>', 'New readers') + stat('<span data-ov-placeholder="required" data-ov-hint="A figure from your own reporting" data-ov-sample="48%">48%</span>', 'Open rate') + stat('<span data-ov-placeholder="required" data-ov-hint="A figure from your own reporting" data-ov-sample="12">12</span>', 'New guides'), { padding: '0 0 16px' })
@@ -63,7 +63,7 @@ export const newsletterTemplates: EmailTemplate[] = [
       + section(column(image(heroArt(2, 600, 240), 'Abstract banner illustration')))
       + section(column(heading('We are growing — here is what that means for you', 28, { padding: '28px 32px 8px' })
         + text('Hi {{contact.first_name | there}},')
-        + text('Over the last year more than twice as many teams joined [[brand.name]]. To keep things fast and personal we are opening a new support hub, extending our service hours and adding a dedicated success manager for every account.')
+        + text('<span data-ov-placeholder="required" data-ov-hint="What has really changed, in your words" data-ov-sample="Over the last year many more teams joined us.">Over the last year many more teams joined us.</span> To keep things fast and personal we are opening a new support hub, extending our service hours and adding a dedicated success manager for every account.')
         + text('Nothing changes in how you work with us today. Everything below is extra.')
         + button('See what is new') + spacer(16)))
       + footer()),
