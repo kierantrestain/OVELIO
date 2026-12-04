@@ -16,7 +16,7 @@ export const campaignTemplates: EmailTemplate[] = [
     mjml: email(header('Live webinar')
       + section(column(kicker('Free live webinar') + heading('Turning first-time visitors into loyal customers', 28, { padding: '6px 32px 8px' })
         + text('Hi {{contact.first_name | there}}, join us for a practical 45-minute session with real examples and live Q&amp;A.')))
-      + section(column(rows([['Date', 'Thursday 12 March'], ['Time', '16:00 GMT · 45 minutes'], ['Where', 'Online — link sent after registration']], { bold: true })), { padding: '4px 0' })
+      + section(column(rows([['Date', '<span data-ov-placeholder="required" data-ov-hint="Set the real date" data-ov-sample="Thursday 12 March">Thursday 12 March</span>'], ['Time', '<span data-ov-placeholder="required" data-ov-hint="Set the real time and length" data-ov-sample="16:00 GMT · 45 minutes">16:00 GMT · 45 minutes</span>'], ['Where', 'Online — link sent after registration']], { bold: true })), { padding: '4px 0' })
       + section([['Jordan Lee', 'Head of Growth', 'JL'], ['Priya Nair', 'Customer Success Lead', 'PN']].map(([name, role, initials]) => column(
         image(avatar(initials), `Portrait placeholder for ${name}`, { width: 72, padding: '20px 0 6px' }) + text(`<strong>${name}</strong><br><span style="color:[[brand.muted]]">${role}</span>`, { size: 14, align: 'center', padding: '0 12px 12px' }))).join(''))
       + section(column(button('Save my seat', '[[brand.website]]', { align: 'center' }) + text('Cannot make it live? Register anyway and we will send you the recording.', { size: 13, align: 'center', color: '[[brand.muted]]', padding: '0 48px 24px' })))
@@ -31,7 +31,7 @@ export const campaignTemplates: EmailTemplate[] = [
       + section(column(heading('One day. Twelve talks. Everyone you want to meet.', 26, { padding: '28px 32px 8px' })
         + text('{{contact.first_name | Hi}}, we would love to see you at our annual gathering of customers, partners and the team behind the product.')))
       + section(column(heading('Agenda', 18, { padding: '20px 32px 0' }) + rows([['09:30', 'Doors open and breakfast'], ['10:30', 'Keynote: the year ahead'], ['12:30', 'Lunch and product clinics'], ['14:00', 'Hands-on workshops'], ['17:00', 'Drinks on the terrace']])))
-      + section(column(heading('Venue', 16, { padding: '18px 24px 0' }) + text('The Assembly Rooms, 12 Example Street, London<br>Thursday 14 May · Free for customers', { size: 14, padding: '4px 24px 18px' }), { background: '[[brand.background]]', radius: '8px' }), { padding: '16px 32px' })
+      + section(column(heading('Venue', 16, { padding: '18px 24px 0' }) + text('<span data-ov-placeholder="required" data-ov-hint="Your real venue address" data-ov-sample="The Assembly Rooms, 12 Example Street, London">The Assembly Rooms, 12 Example Street, London</span><br><span data-ov-placeholder="required" data-ov-hint="Set the real date and price" data-ov-sample="Thursday 14 May · Free for customers">Thursday 14 May · Free for customers</span>', { size: 14, padding: '4px 24px 18px' }), { background: '[[brand.background]]', radius: '8px' }), { padding: '16px 32px' })
       + section(column(button('Register for free') + spacer(12)))
       + footer()),
   },
@@ -44,7 +44,7 @@ export const campaignTemplates: EmailTemplate[] = [
         + text('Here is everything you need for a smooth start.', { align: 'center', padding: '0 48px 20px' })))
       + section(column(text('YOUR TICKET', { size: 12, color: '[[brand.accent]]', weight: 700, padding: '24px 28px 0' })
         + heading('Turning visitors into loyal customers', 22, { color: '#ffffff', padding: '4px 28px 8px' })
-        + text('Thursday 12 March · 16:00 GMT<br>Online · 45 minutes', { size: 15, color: '#ffffff', padding: '0 28px 8px' })
+        + text('<span data-ov-placeholder="required" data-ov-hint="Set the real date" data-ov-sample="Thursday 12 March · 16:00 GMT">Thursday 12 March · 16:00 GMT</span><br>Online · 45 minutes', { size: 15, color: '#ffffff', padding: '0 28px 8px' })
         + button('Join the session', '[[brand.website]]', { background: '#ffffff', color: '[[brand.primary]]', padding: '12px 28px 28px' }), { background: '[[brand.primary]]', radius: '12px' }), { padding: '0 40px' })
       + section(column(heading('Before you join', 17, { padding: '28px 32px 4px' }) + text('• Use Chrome, Edge or Safari for the best experience<br>• Bring one question you would like answered<br>• Join five minutes early for a quick sound check', { size: 14, lineHeight: '1.9' }) + spacer(16)))
       + footer()),
@@ -52,13 +52,13 @@ export const campaignTemplates: EmailTemplate[] = [
   {
     key: 'b2b-case-study', name: 'Customer case study', category: 'B2B marketing', marketing: true,
     description: 'Customer quote, three result metrics and a link to the full story.',
-    subject: 'How Northwind cut onboarding time by 60%', preheader: 'A customer story with numbers you can take to your team.',
+    subject: 'Customer story: how a team like yours made the switch', preheader: 'A customer story with numbers you can take to your team.',
     mjml: email(header('Customer story')
-      + section(column(kicker('Case study') + heading('How Northwind cut onboarding time by 60%', 28, { padding: '6px 32px 8px' })
+      + section(column(kicker('Case study') + heading('<span data-ov-placeholder="required" data-ov-hint="A real customer and a result they agreed to share" data-ov-sample="How [customer] achieved [verified result]">How [customer] achieved [verified result]</span>', 28, { padding: '6px 32px 8px' })
         + text('{{contact.first_name | Hi}}, teams like yours often ask what results look like in practice. Here is one of our favourite examples.')))
       + section(column(text('“We went from weeks of manual setup to a process our new starters finish on day one. It changed how the whole company onboards.”', { size: 18, heading: true, color: '[[brand.text]]', padding: '24px 28px 8px', lineHeight: '1.5' })
-        + text('<strong>Sam Rivera</strong> · Operations Director, Northwind (sample customer)', { size: 13, color: '[[brand.muted]]', padding: '0 28px 24px' }), { background: '[[brand.background]]', radius: '8px' }), { padding: '16px 32px' })
-      + section([['60%', 'faster onboarding'], ['3×', 'more campaigns'], ['£40k', 'saved per year']].map(([value, label]) => column(heading(value, 30, { align: 'center', color: '[[brand.primary]]', padding: '16px 8px 0' }) + text(label, { size: 13, align: 'center', color: '[[brand.muted]]', padding: '0 8px 8px' }))).join(''))
+        + text('<span data-ov-placeholder="required" data-ov-hint="The customer quoted, with permission" data-ov-sample="Customer name · Role, company"><strong>Customer name</strong> · Role, company</span>', { size: 13, color: '[[brand.muted]]', padding: '0 28px 24px' }), { background: '[[brand.background]]', radius: '8px' }), { padding: '16px 32px' })
+      + section([['<span data-ov-placeholder="required" data-ov-hint="A result the customer verified" data-ov-sample="60%">60%</span>', 'faster onboarding'], ['<span data-ov-placeholder="required" data-ov-hint="A result the customer verified" data-ov-sample="3×">3×</span>', 'more campaigns'], ['<span data-ov-placeholder="required" data-ov-hint="A result the customer verified" data-ov-sample="£40k">£40k</span>', 'saved per year']].map(([value, label]) => column(heading(value, 30, { align: 'center', color: '[[brand.primary]]', padding: '16px 8px 0' }) + text(label, { size: 13, align: 'center', color: '[[brand.muted]]', padding: '0 8px 8px' }))).join(''))
       + section(column(button('Read the full story') + spacer(12)))
       + footer()),
   },
@@ -130,10 +130,10 @@ export const campaignTemplates: EmailTemplate[] = [
     subject: 'Your receipt for order #10234', preheader: 'Thanks for your order. Here is your receipt.',
     mjml: email(header('Receipt')
       + section(column(heading('Thanks for your order, {{contact.first_name | there}}', 24, { padding: '24px 32px 4px' })
-        + text('Order <strong>#10234</strong> · placed on 12 March')))
-      + section(column(rows([['Annual plan × 1', '£480.00'], ['Extra seats × 3', '£90.00'], ['Subtotal', '£570.00'], ['VAT (20%)', '£114.00']]) + rows([['Total paid', '£684.00']], { bold: true })))
+        + text('Order <strong><span data-ov-placeholder="required" data-ov-hint="Order number from your shop" data-ov-sample="#10234">#10234</span></strong> · placed on <span data-ov-placeholder="required" data-ov-hint="Order date from your shop" data-ov-sample="12 March">12 March</span>')))
+      + section(column(rows([['Annual plan × 1', '<span data-ov-placeholder="required" data-ov-hint="Set your real price" data-ov-sample="£480.00">£480.00</span>'], ['Extra seats × 3', '<span data-ov-placeholder="required" data-ov-hint="Set your real price" data-ov-sample="£90.00">£90.00</span>'], ['Subtotal', '<span data-ov-placeholder="required" data-ov-hint="Order subtotal" data-ov-sample="£570.00">£570.00</span>'], ['VAT (20%)', '<span data-ov-placeholder="required" data-ov-hint="Tax amount" data-ov-sample="£114.00">£114.00</span>']]) + rows([['Total paid', '<span data-ov-placeholder="required" data-ov-hint="Order total" data-ov-sample="£684.00">£684.00</span>']], { bold: true })))
       + section(column(heading('Billed to', 14, { padding: '18px 32px 0' }) + text('{{contact.full_name}}<br>{{contact.company}}<br>{{contact.email}}', { size: 14, padding: '4px 32px 18px' }), { width: '50%' })
-        + column(heading('Payment', 14, { padding: '18px 32px 0' }) + text('Card ending 4242<br>12 March, 10:24', { size: 14, padding: '4px 32px 18px' }), { width: '50%' }), { background: '[[brand.background]]', padding: '8px 0' })
+        + column(heading('Payment', 14, { padding: '18px 32px 0' }) + text('<span data-ov-placeholder="required" data-ov-hint="Payment details from your shop" data-ov-sample="Card ending 4242 12 March, 10:24">Card ending 4242<br>12 March, 10:24</span>', { size: 14, padding: '4px 32px 18px' }), { width: '50%' }), { background: '[[brand.background]]', padding: '8px 0' })
       + section(column(button('View your invoice') + text('Questions about this charge? Reply to this email and we will help.', { size: 13, color: '[[brand.muted]]', padding: '0 32px 20px' })))
       + footer({ transactional: true })),
   },
@@ -155,10 +155,10 @@ export const campaignTemplates: EmailTemplate[] = [
     subject: 'Your order is on its way', preheader: 'Track your parcel — estimated delivery Friday.',
     mjml: email(header('Order #10234')
       + section(column(heading('Good news — your order has shipped', 24, { padding: '24px 32px 8px' })
-        + text('Hi {{contact.first_name | there}}, your parcel left our warehouse today. Estimated delivery: <strong>Friday 14 March</strong>.')
+        + text('Hi {{contact.first_name | there}}, your parcel left our warehouse today. Estimated delivery: <strong><span data-ov-placeholder="required" data-ov-hint="Estimated delivery date" data-ov-sample="Friday 14 March">Friday 14 March</span></strong>.')
         + image(progress(2), 'Delivery progress: ordered, packed and shipped', { padding: '16px 32px' })))
       + section(column(image(thumb(1, 120, 120), 'Item placeholder', { width: 88, padding: '12px 0 12px 32px', align: 'left' }), { width: '25%' })
-        + column(text('<strong>Annual planner, navy</strong><br><span style="color:[[brand.muted]]">Qty 1 · £24.00</span>', { size: 14, padding: '20px 32px 0 8px' }), { width: '75%' }))
+        + column(text('<strong>Annual planner, navy</strong><br><span style="color:[[brand.muted]]"><span data-ov-placeholder="required" data-ov-hint="Set your real price" data-ov-sample="Qty 1 · £24.00">Qty 1 · £24.00</span></span>', { size: 14, padding: '20px 32px 0 8px' }), { width: '75%' }))
       + section(column(rows([['Carrier', 'Example Parcel Co.'], ['Tracking number', 'EX123456789GB'], ['Delivering to', '12 Example Street, London']])))
       + section(column(button('Track my parcel') + spacer(8)))
       + footer({ transactional: true })),

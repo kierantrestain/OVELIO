@@ -159,7 +159,7 @@ export const industries: IndustryContent[] = [
   {
     industry: 'Events', slug: 'events', brand: 'Momentum Summit', links: ['Speakers', 'Agenda', 'Tickets'],
     eyebrow: '22–23 April 2027 · Manchester', headline: 'Two days that move your career forward',
-    lead: 'Momentum brings 1,500 marketers and growth leaders together for practical talks, workshops and the best hallway track in Europe.',
+    lead: 'Momentum brings marketers and growth leaders together for practical talks, workshops and time to meet peers.',
     bullets: ['60 speakers across four stages', 'Hands-on workshops', 'Curated networking'],
     logosTitle: 'Past speakers came from', logos: ['ATLAS', 'BEACON', 'CIRRUS', 'DELTA', 'EMBER'],
     features: {
