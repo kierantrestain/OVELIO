@@ -52,5 +52,5 @@ export function catalogTemplate(key: string): PageTemplate | null {
 }
 
 export function catalogSummaries(): PageTemplateSummary[] {
-  return templateCatalog().map(({ key, name, category, description, palette, hasForm, industry, source }) => ({ key, name, category, description, palette, hasForm, industry, source: source ?? 'curated' }));
+  return templateCatalog().map(({ key, name, category, description, palette, hasForm, industry, source, useCase, layout, tags }) => ({ key, name, category, description, palette, hasForm, industry, source: source ?? 'curated', useCase, layout, tags }));
 }
