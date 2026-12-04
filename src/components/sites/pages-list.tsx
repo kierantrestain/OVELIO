@@ -265,6 +265,14 @@ function TemplatePreview({ template, busy, onClose, onUse, onCustomise }: { temp
   const [device, setDevice] = useState<Device>('desktop');
   const frame = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  const [html, setHtml] = useState<string>();
+  // The console's API responses refuse framing (frame-ancestors 'none'), so the preview is rendered from the
+  // template's own HTML in a sandboxed srcdoc frame, like the gallery thumbnails.
+  useEffect(() => {
+    let live = true;
+    templateDocument(template.key).then(value => { if (live) setHtml(value); }, () => { if (live) setHtml('<p style="font:14px sans-serif;padding:24px">Preview unavailable</p>'); });
+    return () => { live = false; };
+  }, [template.key]);
   useEffect(() => {
     const element = frame.current;
     if (!element) return;
@@ -289,7 +297,7 @@ function TemplatePreview({ template, busy, onClose, onUse, onCustomise }: { temp
       </div>
       <Text type="supporting" color="secondary">{template.description}{template.hasForm ? ' Using it creates a form with the suggested fields; edit them any time.' : ''}</Text>
       <div ref={frame} className="ov-sites-device-preview" style={{ height: 560 }}>
-        <iframe title={`${template.name} at ${device} width`} src={`/api/console/sites/templates/${template.key}/preview`} sandbox=""
+        <iframe title={`${template.name} at ${device} width`} srcDoc={html ?? ''} sandbox=""
           style={{ width: deviceWidths[device], height: 560 / scale, transform: `scale(${scale})` }} />
       </div>
     </div>

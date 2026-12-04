@@ -2,6 +2,7 @@
 // choose an audience, review and test, then schedule it; leave mid-way and resume without losing anything.
 // Screenshots at 1440×900 and 390×844 go to docs/release/evidence/ovelio-3/after/c/.
 import { mkdir } from 'node:fs/promises';
+import { withoutPlaceholders } from '../../support/placeholders';
 import { expect, isPreviewRun, settle, test } from './fixtures';
 import type { Page } from '@playwright/test';
 
@@ -64,6 +65,15 @@ test('O3C-12 create from template → audience → review → schedule, with res
   await page.waitForURL(draftUrl);
   await expect(page.getByLabel('Subject')).toHaveValue('December at Northfield, {{contact.first_name | friend}}');
   await expect(page.getByLabel('Sender name')).toHaveValue('Northfield Studio');
+
+  // The template's own words are required placeholders; the author writes theirs before review (O3-D5). The editor's
+  // Write mode is covered by O3C-13; here the design is updated through the console API.
+  const draftId = /drafts\/([0-9a-f-]{36})/.exec(draftUrl)![1];
+  const draft = await (await page.request.get(`/api/console/studio/newsletters/${draftId}`)).json() as { designId: string };
+  const design = await (await page.request.get(`/api/console/studio/designs/${draft.designId}`)).json() as { version: number; source: string };
+  const written = await page.request.patch(`/api/console/studio/designs/${draft.designId}`, { headers: { origin }, data: { version: design.version, source: withoutPlaceholders(design.source) } });
+  expect(written.ok(), await written.text()).toBeTruthy();
+  await page.reload();
 
   // Review.
   await page.getByRole('button', { name: /Continue: Review/ }).click();
